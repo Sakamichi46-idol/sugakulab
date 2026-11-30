@@ -6182,10 +6182,11 @@ function rebuildExtras(){
   multiGroup=new THREE.Group();
   state.multi.forEach(function(e,i){
     var dm=extraDims(e),geo=extraGeo(e.shape,dm);if(!geo)return;
-    var mat=new THREE.MeshStandardMaterial({color:new THREE.Color(MULTI_COLORS[i%MULTI_COLORS.length]),roughness:.5,metalness:0,transparent:state.opacity<1,opacity:state.opacity,side:THREE.DoubleSide});
+    var eo=(typeof e.op==="number")?e.op:state.opacity;
+    var mat=new THREE.MeshStandardMaterial({color:new THREE.Color(MULTI_COLORS[i%MULTI_COLORS.length]),roughness:.5,metalness:0,transparent:eo<1,opacity:eo,side:THREE.DoubleSide});
     if(state.clip&&typeof clipPlane!=="undefined")mat.clippingPlanes=[clipPlane];
     var mesh=new THREE.Mesh(geo,mat);
-    mesh.position.set(e.pos[0],e.pos[1],e.pos[2]);mesh.userData.faceId=0;
+    mesh.position.set(e.pos[0],e.pos[1],e.pos[2]);mesh.userData.faceId=0;mesh.userData.multiIndex=i;
     multiGroup.add(mesh);
     if(state.edges&&["cylinder","cone","sphere","torus","capsule"].indexOf(e.shape)<0){
       mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo,18),new THREE.LineBasicMaterial({color:2241328,transparent:true,opacity:.4})));
@@ -6229,6 +6230,14 @@ function multiOverlap(A,B){
   if(A.kind==="cyl"&&B.kind==="cyl"){
     var yo=Math.min(A.y1,B.y1)-Math.max(A.y0,B.y0);if(yo<=0)return{vol:0};
     return{vol:multiCircleArea(Math.hypot(dx,dz),A.r,B.r)*yo};
+  }
+  if((A.kind==="sphere"&&B.kind==="cyl")||(A.kind==="cyl"&&B.kind==="sphere")){
+    var SP2=A.kind==="sphere"?A:B,CY2=A.kind==="cyl"?A:B;
+    var dxz=Math.hypot(SP2.c[0]-CY2.c[0],SP2.c[2]-CY2.c[2]);
+    if(dxz+SP2.r<=CY2.r+1e-9&&SP2.c[1]-SP2.r>=CY2.y0-1e-9&&SP2.c[1]+SP2.r<=CY2.y1+1e-9)return{vol:4/3*Math.PI*SP2.r*SP2.r*SP2.r};
+    if(dxz>=CY2.r+SP2.r-1e-12)return{vol:0};
+    if(SP2.c[1]+SP2.r<=CY2.y0+1e-12||SP2.c[1]-SP2.r>=CY2.y1-1e-12)return{vol:0};
+    return{vol:null};
   }
   return{vol:null};
 }
@@ -6300,11 +6309,12 @@ function renderMultiList(){
   });
   var mi=$("multiInfo");if(mi)mi.innerHTML=multiInfoHTML();
   lastMultiJSON=JSON.stringify(state.multi||[]);
+  try{updateInscInfo()}catch(e){}
 }
 function buildMultiUI(){
   var faceCard=$("faceCard");if(!faceCard||$("multiCard"))return;
   var sec=document.createElement("section");sec.className="card";sec.id="multiCard";
-  sec.innerHTML="<h2>立体を並べる</h2><p class='note' style='margin-top:0'>今の立体のほかに、別の立体を追加で置けます。位置（中心の座標）と大きさを変えて並べられます。重なったときは、下の一覧に重なりの体積と「合計 − 重なり」で求めた1つの立体としての体積が出ます（厳密に計算できるのは、立方体・直方体・球・円柱どうしの重なりが1組だけのとき。それ以外は理由を表示して出しません）。</p><div class='row'><label for='multiShapeSel'>追加する立体</label><select id='multiShapeSel'></select><button class='btn small' type='button' id='multiAdd'>＋ 追加する</button></div><div id='multiList'></div><div id='multiInfo'></div>";
+  sec.innerHTML="<h2>立体を並べる</h2><div style='border-bottom:1px dashed var(--line);padding-bottom:10px;margin-bottom:10px'><strong style='font-size:13.5px'>プリセット：円柱に球を内接させる</strong><p class='note' style='margin:4px 0'>半径 r の球が、円柱（半径 r・高さ 2r）の側面と上下の面すべてにぴったり接する形を作ります。押すと、今の立体はこの円柱になり、追加した立体は球1つに置きかわります。円柱は半透明になり、中の球が見えます。置いた球は、下の一覧で中心座標を変えたり、3Dビューでドラッグしたりして動かせます（中心からずれると内接ではなくなります）。</p><div class='row'><label for='inscR'>半径 r</label><input type='number' id='inscR' min='0.5' max='2.5' step='0.1' value='1.5' style='width:74px'><button class='btn small' type='button' id='inscBtn'>この形を作る</button></div><div id='inscInfo'></div></div><p class='note' style='margin-top:0'>今の立体のほかに、別の立体を追加で置けます。位置（中心の座標）と大きさを変えて並べられます。重なったときは、下の一覧に重なりの体積と「合計 − 重なり」で求めた1つの立体としての体積が出ます（厳密に計算できるのは、立方体・直方体・球・円柱どうしの重なりが1組だけのとき。それ以外は理由を表示して出しません）。</p><div class='row'><label for='multiShapeSel'>追加する立体</label><select id='multiShapeSel'></select><button class='btn small' type='button' id='multiAdd'>＋ 追加する</button></div><div id='multiList'></div><div id='multiInfo'></div>";
   faceCard.parentNode.insertBefore(sec,faceCard.nextSibling);
   var sel=$("multiShapeSel");
   if(typeof SHAPES!=="undefined")SHAPES.forEach(function(s){
@@ -6318,8 +6328,130 @@ function buildMultiUI(){
     state.multi.push({shape:sel.value,k:1,pos:[spot[0],spot[1],spot[2]]});
     renderMultiList();rebuildExtras();
   });
+  var ir=$("inscR");if(ir)ir.value=Math.min(2.5,Math.max(.5,(state.dims&&state.dims.r)||1.5));
+  var ib=$("inscBtn");if(ib)ib.addEventListener("click",function(){try{applyInscribed()}catch(e){}});
   renderMultiList();
 }
+/* ---------- 6b. プリセット：円柱に球を内接させる ---------- */
+function inscPair(){
+  if(typeof state==="undefined"||state.shape!=="cylinder")return null;
+  var d=state.dims;if(!d||Math.abs(d.h-2*d.r)>0.02)return null;
+  var found=null;
+  (state.multi||[]).forEach(function(e,i){if(e.shape==="sphere"&&Math.abs(extraDims(e).r-d.r)<=0.01)found={e:e,i:i}});
+  return found?{e:found.e,i:found.i,r:d.r}:null;
+}
+var inscSig=null;
+function updateInscInfo(){
+  var box=$("inscInfo");if(!box)return;
+  var p=inscPair();
+  var sig=p?("pair"+p.i+"|"+p.e.pos.join(",")):"none";
+  if(sig===inscSig)return;inscSig=sig;
+  if(!p){box.innerHTML="";return}
+  function fc(v){return String(Math.round(v*100)/100)}
+  var pos=p.e.pos,cen=Math.abs(pos[0])<0.001&&Math.abs(pos[1])<0.001&&Math.abs(pos[2])<0.001;
+  if(cen){
+    box.innerHTML="<div class='okbox' style='margin:6px 0 0'>球は円柱に<strong>内接しています</strong>（側面と上下の面すべてに接しています）。体積の比は 球：円柱 ＝ 2：3 です（球 "+fmtB(4/3*Math.PI*p.r*p.r*p.r)+"、円柱 "+fmtB(2*Math.PI*p.r*p.r*p.r)+"）。球は、下の一覧で中心座標を変えたり、3Dビューで球をドラッグしたりして動かせます。</div>";
+  }else{
+    box.innerHTML="<div class='err' style='margin:6px 0 0;background:var(--panel2);color:var(--ink);border-color:var(--line)'>球が中心からずれています（中心 x "+fc(pos[0])+"・y "+fc(pos[1])+"・z "+fc(pos[2])+"）。この位置では<strong>内接していません</strong>。<div class='row' style='margin-top:6px'><button class='btn small' type='button' id='inscCenterBtn'>中心に戻す（内接させる）</button></div></div>";
+    var b=$("inscCenterBtn");
+    if(b)b.addEventListener("click",function(){p.e.pos=[0,0,0];renderMultiList();rebuildExtras();inscSig=null;updateInscInfo()});
+  }
+}
+function applyInscribed(){
+  var inp=$("inscR"),r=inp?parseFloat(inp.value):NaN;
+  if(!isFinite(r))r=1.5;
+  r=Math.min(2.5,Math.max(.5,r));if(inp)inp.value=r;
+  state.shape="cylinder";state.selectedFace=null;state.unfold=0;
+  var ur=$("unfoldRange");if(ur)ur.value=0;
+  if(state.cutPts){state.cutPts=[];state.cutSel=-1}
+  state.dims.r=r;state.dims.h=Math.round(2*r*100)/100;
+  if(state.rot&&(state.rot.x||state.rot.y||state.rot.z)){
+    state.rot={x:0,y:0,z:0};
+    if(typeof applyRotation==="function")applyRotation();
+    if(typeof resetRotUI==="function")resetRotUI();
+  }
+  if(state.clip){state.clip=false;var cc=$("chkClip");if(cc)cc.checked=false}
+  if(typeof state.wedgeDeg==="number"&&state.wedgeDeg>0){
+    var wr=$("wedgeRange");if(wr){wr.value=0;wr.dispatchEvent(new Event("input",{bubbles:true}))}
+  }
+  /* 球の半径が円柱の半径を上回らないよう、倍率は切り捨てで決める */
+  state.multi=[{shape:"sphere",k:Math.floor(r/1.1*1000)/1000,pos:[0,0,0],op:1}];
+  if(state.opacity>0.6){
+    var op=$("opacityRange");if(op){op.value=35;op.dispatchEvent(new Event("input",{bubbles:true}))}
+  }
+  var grid1=$("shapeGrid");
+  if(grid1&&typeof SHAPES!=="undefined"){
+    var btns=grid1.querySelectorAll("button");
+    SHAPES.forEach(function(sh,i){if(btns[i])btns[i].classList.toggle("on",sh.id==="cylinder")});
+  }
+  if(typeof buildSizeControls==="function")buildSizeControls();
+  if(typeof window.buildSolid==="function")window.buildSolid();
+  if(typeof syncSolidContext==="function")syncSolidContext();
+  if(typeof renderPtsList==="function")renderPtsList();
+  inscSig=null;
+  renderMultiList();rebuildExtras();updateInscInfo();
+  if(window.showToast)window.showToast("円柱に球を内接させました");
+}
+/* 追加した立体を3Dビューでドラッグして動かす（切断点のドラッグと同じ方式） */
+var extraDrag=null;
+function setupExtraDrag(){
+  var cv=$("gl");if(!cv||cv.__extraDragDone)return;cv.__extraDragDone=true;
+  var pointers=0;
+  function setRay(e){
+    var rc=cv.getBoundingClientRect();
+    ptr.x=((e.clientX-rc.left)/rc.width)*2-1;
+    ptr.y=-((e.clientY-rc.top)/rc.height)*2+1;
+    ray.setFromCamera(ptr,camera);
+  }
+  function cancelDrag(){extraDrag=null;if(typeof controls!=="undefined"&&controls)controls.enabled=true}
+  cv.addEventListener("pointerdown",function(e){
+    pointers++;
+    if(pointers>1){cancelDrag();return}
+    if(!e.isPrimary)return;
+    if(typeof cutDrag!=="undefined"&&cutDrag)return;
+    if(typeof cutGestureActive!=="undefined"&&cutGestureActive)return;
+    if(typeof state==="undefined"||!state.multi||!state.multi.length||!multiGroup)return;
+    if(typeof ray==="undefined"||!ray||typeof camera==="undefined"||!camera)return;
+    setRay(e);
+    var hits=ray.intersectObject(multiGroup,true);
+    if(!hits.length)return;
+    var o=hits[0].object,idx=null;
+    while(o){if(o.userData&&typeof o.userData.multiIndex==="number"){idx=o.userData.multiIndex;break}o=o.parent}
+    if(idx===null||!state.multi[idx])return;
+    group.updateMatrixWorld(true);
+    var center=new THREE.Vector3(state.multi[idx].pos[0],state.multi[idx].pos[1],state.multi[idx].pos[2]);
+    group.localToWorld(center);
+    var nrm=new THREE.Vector3();camera.getWorldDirection(nrm);
+    var plane=new THREE.Plane();plane.setFromNormalAndCoplanarPoint(nrm,center);
+    extraDrag={i:idx,plane:plane,sx:e.clientX,sy:e.clientY,active:false,pid:e.pointerId};
+  });
+  cv.addEventListener("pointermove",function(e){
+    if(!extraDrag||e.pointerId!==extraDrag.pid)return;
+    if(!extraDrag.active){
+      if(Math.hypot(e.clientX-extraDrag.sx,e.clientY-extraDrag.sy)<6)return;
+      extraDrag.active=true;
+      if(typeof controls!=="undefined"&&controls)controls.enabled=false;
+    }
+    var en=state.multi[extraDrag.i];if(!en){cancelDrag();return}
+    setRay(e);
+    var pt3=new THREE.Vector3();
+    if(!ray.ray.intersectPlane(extraDrag.plane,pt3))return;
+    group.worldToLocal(pt3);
+    en.pos=[clampB(Math.round(pt3.x*20)/20,-5,5),clampB(Math.round(pt3.y*20)/20,-5,5),clampB(Math.round(pt3.z*20)/20,-5,5)];
+    rebuildExtras();updateInscInfo();
+    var mi=$("multiInfo");if(mi)mi.innerHTML=multiInfoHTML();
+  });
+  function endDrag(e){
+    if(e&&extraDrag&&e.pointerId!==extraDrag.pid)return;
+    var wasActive=!!(extraDrag&&extraDrag.active);
+    extraDrag=null;
+    if(typeof controls!=="undefined"&&controls)controls.enabled=true;
+    if(wasActive){renderMultiList();updateInscInfo()}
+  }
+  cv.addEventListener("pointerup",function(e){pointers=Math.max(0,pointers-1);endDrag(e)});
+  cv.addEventListener("pointercancel",function(e){pointers=Math.max(0,pointers-1);endDrag(e)});
+}
+try{setupExtraDrag()}catch(e){}
 if(typeof window.buildSolid==="function"){
   var origBuildSolid=window.buildSolid;
   window.buildSolid=function(){
@@ -6826,6 +6958,7 @@ setInterval(function(){
       var j=JSON.stringify(state.multi||[]);
       if(j!==lastMultiJSON)renderMultiList();
     }
+    try{updateInscInfo()}catch(e){}
     var ndChk=$("netDrawOn");
     if(ndChk&&typeof state!=="undefined"&&state.netDraw&&ndChk.checked!==!!state.netDraw.on)ndChk.checked=!!state.netDraw.on;
     if(typeof state!=="undefined"&&state.netDraw&&state.netDraw.on)netDrawStatus();
