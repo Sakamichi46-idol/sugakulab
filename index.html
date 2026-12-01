@@ -12976,7 +12976,7 @@ body.covink-on .cov-tabs button.on{background:transparent;border-color:transpare
 @media (min-width:901px){
   #solidMode:not(.is-wide) .side,#planeMode:not(.is-wide) .side,#theoremMode:not(.is-wide) .side,#customMode:not(.is-wide) .side,#dataMode:not(.is-wide) .side,#numMode:not(.is-wide) .side,#graphMode:not(.is-wide) .side{order:-1;border-right:1px solid var(--line);transition:margin-left .28s ease,margin-right .28s ease}
   #solidMode.side-closed:not(.is-wide) .side,#planeMode.side-closed:not(.is-wide) .side,#theoremMode.side-closed:not(.is-wide) .side,#customMode.side-closed:not(.is-wide) .side,#dataMode.side-closed:not(.is-wide) .side,#numMode.side-closed:not(.is-wide) .side,#graphMode.side-closed:not(.is-wide) .side{margin-left:-372px;margin-right:0}
-  .side-closed:not(.is-wide) .side-edge-tab{right:auto;left:0;border-radius:0 8px 8px 0;box-shadow:2px 2px 10px rgba(0,0,0,.2)}
+  .side-closed:not(.is-wide) .side-edge-tab{right:auto;left:76px;border-radius:0 8px 8px 0;box-shadow:2px 2px 10px rgba(0,0,0,.2)}
 }
 @media (prefers-reduced-motion:reduce){
   #solidMode:not(.is-wide) .side,#planeMode:not(.is-wide) .side,#theoremMode:not(.is-wide) .side,#customMode:not(.is-wide) .side,#dataMode:not(.is-wide) .side,#numMode:not(.is-wide) .side,#graphMode:not(.is-wide) .side{transition:none}
@@ -13087,7 +13087,7 @@ GROUPS.forEach(function(ids){
 var hdrCompact=false;
 function applyHdr(v){if(v===hdrCompact)return;hdrCompact=v;document.body.classList.toggle("hdr-compact",v)}
 function evalHdr(){
-  var y=0,cands=[],i,m,l,s,sd;
+  var y=Math.max(window.scrollY||0,(document.documentElement&&document.documentElement.scrollTop)||0),cands=[],i,m,l,s,sd;
   var hv=$("homeView");if(hv&&!hv.classList.contains("hidden"))cands.push(hv);
   var modes=["customMode","solidMode","planeMode","graphMode","theoremMode","dataMode","numMode"];
   for(i=0;i<modes.length;i++){
@@ -13204,6 +13204,97 @@ body.drag-lock svg,body.drag-lock svg *,body.drag-lock canvas{cursor:grabbing!im
    if(typeof rebuildCustSolid==="function"){var _rcs=rebuildCustSolid;rebuildCustSolid=function(){var r=_rcs.apply(this,arguments);applyCsOp();return r}}
    syncCsSeg();applyCsOp();
  }
+})();
+</script>
+<style>
+/* ===== 使いやすさ改善：スライダーの数値をタップして直接入力／タッチターゲットの拡大 =====
+   参考サイト（Desmos／GeoGebra）はスライダーの読み取り値をタップして数値を打てる。
+   数値入力が横に無いスライダーの .val 表示をタップ可能にし、その場で書き換えられるようにする。 */
+.val-edit{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+.val-edit:hover,.val-edit:focus-visible{color:var(--accent)}
+.val-edit-in{width:84px;min-height:38px;padding:2px 8px;border:1.5px solid var(--accent);border-radius:6px;background:var(--panel);color:var(--ink);font:inherit;font-weight:700}
+/* 指で触る環境では、小さいボタンとセグメントの当たり判定をアプリ標準（40px以上）に広げる */
+@media (pointer:coarse){
+  .btn.small{min-height:40px;padding-top:6px;padding-bottom:6px}
+  .seg button{min-height:40px;padding-top:8px;padding-bottom:8px}
+  .mode-tabs button{min-height:40px}
+  .us-clear{width:40px;height:40px;min-height:40px}
+}
+</style>
+<script>
+"use strict";
+/* ===== スライダーの数値ラベルをタップして直接入力（Desmos／GeoGebra式） =====
+   対象：数値入力が横に無い行の、数値だけ（＋単位）で表示されている .val。
+   書き換えは既存の input／change イベント経路にそのまま流すので、保存・復元・連動表示には触れない。
+   分数表示（1/2）や文章表示（「閉 0%」など）は対象にしない。 */
+(function(){
+  function enhance(){
+    document.querySelectorAll('input[type="range"]').forEach(function(r){
+      if(r.dataset.valEdit)return;
+      var host=r.closest(".row")||r.parentElement;
+      if(!host)return;
+      if(host.querySelectorAll('input[type="range"]').length>1)return;
+      if(host.querySelector('input[type="number"]'))return;
+      var span=host.querySelector(".val");
+      if(!span||span.dataset.valEdit)return;
+      var m=String(span.textContent).trim().match(/^(-?\d+(?:\.\d+)?)(%|°|cm|mm)?$/);
+      if(!m)return;
+      var suffix=m[2]||"";
+      r.dataset.valEdit="1";span.dataset.valEdit="1";
+      span.classList.add("val-edit");
+      span.setAttribute("role","button");
+      span.setAttribute("tabindex","0");
+      span.setAttribute("title","タップで数値を直接入力できます");
+      span.setAttribute("aria-label","数値を直接入力（現在 "+span.textContent.trim()+"）");
+      function openEdit(){
+        if(span.querySelector("input"))return;
+        var inp=document.createElement("input");
+        inp.type="number";inp.className="val-edit-in";
+        inp.min=r.min;inp.max=r.max;inp.step=r.step||"any";
+        inp.value=r.value;
+        inp.setAttribute("aria-label","数値を入力");
+        span.textContent="";span.appendChild(inp);
+        try{inp.focus();inp.select()}catch(e){}
+        var done=false;
+        function finish(save){
+          if(done)return;done=true;
+          var raw=inp.value,v=parseFloat(raw);
+          if(span.contains(inp))span.removeChild(inp);
+          if(save&&raw!==""&&!isNaN(v)){
+            var mn=parseFloat(r.min),mx=parseFloat(r.max);
+            if(!isNaN(mn))v=Math.max(mn,v);
+            if(!isNaN(mx))v=Math.min(mx,v);
+            var st=parseFloat(r.step);
+            if(!isNaN(st)&&st>0){var base=isNaN(mn)?0:mn;v=base+Math.round((v-base)/st)*st;v=Math.round(v*1e6)/1e6;
+              if(!isNaN(mn))v=Math.max(mn,v);if(!isNaN(mx))v=Math.min(mx,v);}
+            r.value=v;
+          }
+          /* 既存ハンドラに表示を書き直させる（保存・連動はこの経路のまま） */
+          r.dispatchEvent(new Event("input",{bubbles:true}));
+          r.dispatchEvent(new Event("change",{bubbles:true}));
+          if(!span.textContent){var cv=parseFloat(r.value);span.textContent=(isNaN(cv)?"":String(Math.round(cv*100)/100))+suffix}
+          try{span.focus()}catch(e){}
+        }
+        inp.addEventListener("keydown",function(e){
+          e.stopPropagation();
+          if(e.key==="Enter"){e.preventDefault();finish(true)}
+          else if(e.key==="Escape"){e.preventDefault();finish(false)}
+        });
+        inp.addEventListener("click",function(e){e.stopPropagation()});
+        inp.addEventListener("blur",function(){finish(true)});
+      }
+      span.addEventListener("click",function(e){e.preventDefault();openEdit()});
+      span.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();openEdit()}});
+    });
+  }
+  enhance();
+  if(window.MutationObserver){
+    var pend=false;
+    new MutationObserver(function(){
+      if(pend)return;pend=true;
+      setTimeout(function(){pend=false;enhance()},450);
+    }).observe(document.body,{childList:true,subtree:true});
+  }
 })();
 </script>
 
