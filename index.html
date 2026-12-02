@@ -706,6 +706,10 @@ body>#homeView{flex:1 1 auto;min-height:0;overflow-y:auto;width:100%}
       </div>
       <span class="note" style="margin:0">パネル・ボタン・説明文の文字が変わります（図やキャンバスの大きさは変わりません）。設定はこの端末に残ります。</span>
     </div>
+    <div class="fs-setting">
+      <span class="fs-label">キーボード（パソコンのとき）</span>
+      <span class="note" style="margin:0">元に戻す：Ctrl+Z／やり直し：Ctrl+Shift+Z・Ctrl+Y／印刷：Ctrl+P。作図キャンバスでは、Deleteで選んだ点を消し、Escで選択を外せます。スライダーの数値は、タップ／クリックで直接入力できます。</span>
+    </div>
   </div>
 </header>
 <div id="modeMenuBackdrop" class="hidden" aria-hidden="true"></div>
@@ -13297,6 +13301,266 @@ body.drag-lock svg,body.drag-lock svg *,body.drag-lock canvas{cursor:grabbing!im
   }
 })();
 </script>
+<style>
+/* ===== 第3弾：タブレット帯の構造見直し／広く見るの実測不具合の修正 ===== */
+/* 1) 広く見る（PC幅）：ステージ内スクロール化と図SVGの固定高さは従来 ≤900px の範囲にしか無く、
+      PC幅では「.is-wide .stage{overflow:hidden}」の縦フレックス圧縮が勝って、数直線が縦31pxに
+      潰れ、定理・データの図も通常表示より低くなっていた（1440px幅で実測）。
+      ≤900px で実証済みの方式（ステージ内スクロール＋viewbox固定＋図の固定高さ）を PC幅にも効かせる。 */
+@media (min-width:901px){
+  #planeMode.is-wide .stage,#graphMode.is-wide .stage,#theoremMode.is-wide .stage,#dataMode.is-wide .stage,#numMode.is-wide .stage{overflow-y:auto}
+  #planeMode.is-wide .viewwrap,#graphMode.is-wide .viewwrap,#theoremMode.is-wide .viewwrap,#dataMode.is-wide .viewwrap,#numMode.is-wide .viewwrap{flex:none;height:auto}
+  #planeMode.is-wide .viewbox,#graphMode.is-wide .viewbox,#theoremMode.is-wide .viewbox,#dataMode.is-wide .viewbox,#numMode.is-wide .viewbox{flex:none}
+  #dataMode.is-wide #distSvg,#dataMode.is-wide #boxSvg,#dataMode.is-wide #probSvg,#dataMode.is-wide #sampSvg{height:max(240px,calc(100vh - 260px))!important;height:max(240px,calc(100dvh - 260px))!important}
+  #dataMode.is-wide #scatSvg{height:330px!important}
+  #dataMode.is-wide #dotSvg{height:150px!important}
+  #numMode.is-wide #numLineSvg,#numMode.is-wide #sqrtSvg,#numMode.is-wide #powSvg,#numMode.is-wide #areaSvg,#numMode.is-wide #sqCompSvg,#numMode.is-wide #eq1Svg,#numMode.is-wide #mojiSvg,#numMode.is-wide #simulSvg,#numMode.is-wide #quadGraphSvg{height:max(240px,calc(100vh - 260px))!important;height:max(240px,calc(100dvh - 260px))!important}
+  #theoremMode.is-wide #thmSvg{height:max(320px,calc(100vh - 200px))!important;height:max(320px,calc(100dvh - 200px))!important}
+  #graphMode.is-wide #graphSvg{height:max(320px,calc(100vh - 200px))!important;height:max(320px,calc(100dvh - 200px))!important}
+  #planeMode.is-wide #presetSvg,#planeMode.is-wide #consSvg,#planeMode.is-wide #ovlSvg{height:max(320px,calc(100vh - 200px))!important;height:max(320px,calc(100dvh - 200px))!important}
+}
+/* 5) 広く見る：右端の縦タブ「道具・設定」と、キャンバス右下のズームボタン群（＋／－／⌂）が
+      重なっていた（平面図形・関数、1440px幅で実測：＋ボタンがタブに半分隠れる）。
+      広く見る間はズームボタン群をタブの分だけ左へずらす。 */
+.is-wide .zoom-cluster{right:52px}
+/* 6) 広く見る＋道具ドロワー開き：ステージ側の操作行にある「道具を閉じる」が、開いたドロワーの
+      下に半分隠れていた（定理、1440px幅で実測）。ドロワー側に見出しの「閉じる」があるので、
+      ドロワーを開いている間はステージ側の切替ボタンを出さない。 */
+.is-wide.wide-tools-open .viewbar .wide-tools-btn{display:none}
+/* 2) 広く見る：右上の固定ピル「通常表示に戻す」が、画面最上段の単元タブ・説明文・操作行に
+      被っていた（数と式1440px/834pxで実測：単元タブの右端と説明文がピルの下）。
+      モード画面の上部にピル専用の帯（54px）を確保し、最上段の内容がピルの下に入らないようにする。
+      作図キャンバスは専用ドック側で処理しているため対象外。 */
+#solidMode.is-wide,#planeMode.is-wide,#theoremMode.is-wide,#dataMode.is-wide,#numMode.is-wide,#graphMode.is-wide{padding-top:54px}
+/* 3) 数と式・広く見る：右下の「操作バーを出し入れ」FABが、式の計算の入力欄の右端を覆っていた
+      （834px/1440pxで実測）。入力行の右にFAB分の余白を取る。 */
+#numMode.is-wide .cas-row{padding-right:64px}
+/* 4) タブレット帯（701〜900px）：道具・設定を下から開くシートではなく、右から開くドロワーにする。
+      広く見る時と同じ形にそろえ、キャンバスを見ながらスライダーや設定を調整できるようにする
+      （下シートは最大78dvhを覆い、調整中の図がほとんど見えなかった。834pxで実測して判断）。
+      700px以下（スマホ）は従来の下シートのまま。 */
+@media (min-width:701px) and (max-width:900px){
+  #solidMode:not(.is-wide) .side,#planeMode:not(.is-wide) .side,#theoremMode:not(.is-wide) .side,#customMode:not(.is-wide) .side,#dataMode:not(.is-wide) .side,#numMode:not(.is-wide) .side,#graphMode:not(.is-wide) .side{left:auto;top:0;bottom:0;width:min(400px,86vw);max-height:none;border-top:0;border-left:1px solid var(--line);border-radius:0;box-shadow:-10px 0 30px rgba(0,0,0,.25);padding-bottom:12px}
+  #solidMode.side-closed:not(.is-wide) .side,#planeMode.side-closed:not(.is-wide) .side,#theoremMode.side-closed:not(.is-wide) .side,#customMode.side-closed:not(.is-wide) .side,#dataMode.side-closed:not(.is-wide) .side,#numMode.side-closed:not(.is-wide) .side,#graphMode.side-closed:not(.is-wide) .side{transform:translateX(calc(100% + 56px))}
+}
+@media print{
+  #solidMode.is-wide,#planeMode.is-wide,#theoremMode.is-wide,#dataMode.is-wide,#numMode.is-wide,#graphMode.is-wide{padding-top:0}
+  #numMode.is-wide .cas-row{padding-right:0}
+}
+</style>
 
+<style>
+/* ===== 第4弾 追加レイヤー：全体検索ランチャー／パネル目次／見た目の統一 =====
+   既存の変数（--accent等）と書体をそのまま使い、新しい保存キーは作らない（最近使った項目は画面を開いている間だけ保持）。 */
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+::selection{background:var(--accent-soft)}
+.side,.stage{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.side::-webkit-scrollbar,.stage::-webkit-scrollbar{width:8px;height:8px}
+.side::-webkit-scrollbar-thumb,.stage::-webkit-scrollbar-thumb{background:var(--line);border-radius:99px}
+#qlOpenBtn{display:inline-flex;align-items:center;gap:6px}
+#qlOpenBtn .ql-kbd{font-size:10.5px;font-weight:700;color:var(--sub);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 5px;background:var(--panel2)}
+@media (max-width:600px){#qlOpenBtn .ql-kbd{display:none}}
+.ql-overlay{position:fixed;inset:0;z-index:400;background:rgba(15,22,20,.48);display:flex;align-items:flex-start;justify-content:center;padding:8vh 14px 14px}
+.ql-overlay.hidden{display:none}
+.ql-dialog{background:var(--panel);color:var(--ink);width:min(620px,100%);max-height:78dvh;display:flex;flex-direction:column;border-radius:16px;box-shadow:0 24px 60px rgba(10,18,16,.35);overflow:hidden}
+.ql-head{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.ql-head svg{flex:none;color:var(--sub)}
+#qlInput{flex:1 1 auto;min-width:0;border:0;background:transparent;color:var(--ink);font:inherit;font-size:16.5px;font-weight:600;padding:6px 2px}
+#qlInput:focus{outline:none}
+.ql-head:focus-within{border-bottom-color:var(--accent)}
+#qlClose{flex:none}
+.ql-list{overflow-y:auto;padding:6px}
+.ql-group{font-size:11.5px;font-weight:700;letter-spacing:.06em;color:var(--sub);padding:10px 10px 4px}
+.ql-item{display:flex;align-items:baseline;gap:10px;width:100%;text-align:left;border:0;background:transparent;color:var(--ink);border-radius:10px;padding:10px;font:inherit;cursor:pointer;min-height:44px}
+.ql-item .ql-label{font-size:15px;font-weight:700;line-height:1.35}
+.ql-item .ql-sub{font-size:12px;color:var(--sub);font-weight:600;white-space:nowrap}
+.ql-item.sel,.ql-item:hover{background:var(--accent-soft)}
+.ql-empty{padding:22px 14px;color:var(--sub);font-size:14px;line-height:1.6}
+.ql-foot{display:flex;align-items:center;gap:8px;padding:9px 12px;border-top:1px solid var(--line);flex-wrap:wrap}
+.ql-foot .note{margin:0}
+.sc-list{padding:6px 16px 14px;overflow-y:auto}
+.sc-list dl{display:grid;grid-template-columns:auto 1fr;gap:7px 16px;margin:8px 0;font-size:14px;line-height:1.5}
+.sc-list dt{font-weight:700;white-space:nowrap}
+.sc-list dt kbd{font-family:inherit;font-size:12.5px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;background:var(--panel2)}
+.sc-list dd{margin:0;color:var(--sub)}
+.ql-toc{display:flex;gap:6px;flex-wrap:wrap;padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);position:sticky;top:0;z-index:5}
+.ql-toc .ql-toc-label{font-size:11.5px;font-weight:700;letter-spacing:.06em;color:var(--sub);align-self:center}
+.ql-toc button{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:6px 11px;font-size:12.5px;font-weight:700;line-height:1.25;cursor:pointer;min-height:36px}
+.ql-toc button:active{background:var(--accent-soft);border-color:var(--accent)}
+@keyframes qlFlash{0%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:0 0 0 0 transparent}}
+.ql-flash{animation:qlFlash 1.1s ease}
+@media (prefers-reduced-motion:reduce){.ql-flash{animation:none;box-shadow:0 0 0 3px var(--accent)}}
+#qlTopBtn{position:fixed;right:14px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:180;width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--accent);box-shadow:0 8px 22px rgba(15,25,22,.22);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+#qlTopBtn.hidden{display:none}
+@media (min-width:901px){#qlTopBtn{bottom:20px}}
+body.wide-on #qlTopBtn{display:none}
+@media print{#qlOpenBtn,.ql-overlay,#qlTopBtn,.ql-toc{display:none!important}}
+</style>
+<div id="qlOverlay" class="ql-overlay hidden" role="dialog" aria-modal="true" aria-label="画面と単元をさがす">
+  <div class="ql-dialog">
+    <div class="ql-head">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20.5 20.5-5.2-5.2"/></svg>
+      <input id="qlInput" type="text" placeholder="画面・単元の名前でさがす（例：三平方、箱ひげ、作図）" aria-label="画面・単元の名前でさがす" autocomplete="off">
+      <button class="btn small" id="qlClose" type="button">閉じる</button>
+    </div>
+    <div class="ql-list" id="qlList" role="listbox" aria-label="候補"></div>
+    <div class="ql-foot">
+      <button class="btn small" id="qlShortcuts" type="button">キーボードの早見表</button>
+      <span class="note">↑↓で選んで Enter／Escで閉じる。どの画面からでも、行きたい場所へ1〜2手で移動できます。</span>
+    </div>
+  </div>
+</div>
+<div id="scOverlay" class="ql-overlay hidden" role="dialog" aria-modal="true" aria-label="キーボードの早見表">
+  <div class="ql-dialog">
+    <div class="ql-head"><strong style="font-size:16px">キーボードの早見表</strong><span style="flex:1"></span><button class="btn small" id="scClose" type="button">閉じる</button></div>
+    <div class="sc-list"><dl>
+      <dt><kbd>Ctrl</kbd>+<kbd>K</kbd></dt><dd>画面・単元をさがす（どの画面からでも）</dd>
+      <dt><kbd>Ctrl</kbd>+<kbd>Z</kbd></dt><dd>元に戻す</dd>
+      <dt><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd></dt><dd>やり直し</dd>
+      <dt><kbd>Ctrl</kbd>+<kbd>P</kbd></dt><dd>印刷</dd>
+      <dt><kbd>Delete</kbd></dt><dd>作図キャンバスで、選んだ点を消す</dd>
+      <dt><kbd>Esc</kbd></dt><dd>選択を外す／開いている窓を閉じる</dd>
+      <dt>スライダーの数値をタップ</dt><dd>数値を直接入力する（上限・下限で止まります）</dd>
+    </dl></div>
+  </div>
+</div>
+<button id="qlTopBtn" class="hidden" type="button" aria-label="この画面の先頭へ戻る" title="先頭へ戻る"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></button>
+<script>
+(function(){
+"use strict";
+function $(id){return document.getElementById(id)}
+function norm(s){return (s||"").toLowerCase().replace(/[\s　]/g,"")}
+/* ---------- 全体検索ランチャー ---------- */
+var MODES=[
+ {label:"作図キャンバス",sub:"画面",keys:"さくず てん せん custom",sel:'#tabBar [data-tab="custom"]',mode:"custom"},
+ {label:"立体",sub:"画面",keys:"りったい 3d てんかいず solid",sel:'#tabBar [data-tab="solid"]',mode:"solid"},
+ {label:"平面図形",sub:"画面",keys:"へいめん ずけい plane",sel:'#tabBar [data-tab="plane"]',mode:"plane"},
+ {label:"定規で作図",sub:"画面",keys:"じょうぎ こんぱす さくず cons",sel:'#tabBar [data-tab="cons"]',mode:"plane"},
+ {label:"関数グラフ",sub:"画面",keys:"かんすう ぐらふ graph",sel:'#tabBar [data-tab="graph"]',mode:"graph"},
+ {label:"定理",sub:"画面",keys:"ていり theorem",sel:'#moreSheet [data-more-mode="theorem"]',mode:"theorem"},
+ {label:"データ",sub:"画面",keys:"でーた ひすとぐらむ data",sel:'#moreSheet [data-more-mode="data"]',mode:"data"},
+ {label:"数と式",sub:"画面",keys:"すう しき num",sel:'#moreSheet [data-more-mode="num"]',mode:"num"},
+ {label:"全体の案内",sub:"画面",keys:"あんない ほーむ たんげん home",sel:'#moreSheet [data-more-mode="home"]',mode:"home"}
+];
+var catalog=MODES.slice();
+document.querySelectorAll(".uname[data-unit]").forEach(function(b){
+ var g=b.closest(".cov-grade");var grade=g?("中"+g.getAttribute("data-grade")):"高校・参考";
+ var li=b.parentElement;var dom=li?li.querySelector(".dom"):null;
+ catalog.push({label:b.textContent.replace(/\s+/g," ").trim(),sub:grade+(dom?"・"+dom.textContent.trim():""),keys:b.getAttribute("data-unit"),el:b,unit:true});
+});
+document.querySelectorAll("#entryGrid [data-entry]").forEach(function(b){
+ var sm=b.querySelector("small");
+ catalog.push({label:b.textContent.replace(sm?sm.textContent:"","").replace(/\s+/g," ").trim(),sub:"入口",keys:b.getAttribute("data-entry"),el:b,unit:false});
+});
+var recent=[]; /* 画面を開いている間だけ保持（保存しない） */
+var overlay=$("qlOverlay"),input=$("qlInput"),list=$("qlList"),selIdx=0,curItems=[];
+function render(q){
+ q=norm(q);list.innerHTML="";curItems=[];
+ var items;
+ if(!q){
+   items=[];
+   if(recent.length){list.insertAdjacentHTML("beforeend",'<div class="ql-group">最近使ったもの</div>');recent.forEach(function(it){items.push(it)})}
+   list.insertAdjacentHTML("beforeend",'<div class="ql-group">画面</div>');MODES.forEach(function(it){items.push(it)});
+ }else{
+   items=catalog.filter(function(it){return norm(it.label).indexOf(q)>=0||norm(it.keys).indexOf(q)>=0||norm(it.sub).indexOf(q)>=0});
+ }
+ items=items.slice(0,30);
+ if(!items.length){list.innerHTML='<div class="ql-empty">見つかりませんでした。別の言葉で試してみてください（例：三平方、関数、確率、展開図）。</div>';return}
+ selIdx=Math.min(selIdx,items.length-1);
+ items.forEach(function(it,i){
+   var b=document.createElement("button");b.type="button";b.className="ql-item"+(i===selIdx?" sel":"");b.setAttribute("role","option");
+   var l=document.createElement("span");l.className="ql-label";l.textContent=it.label;
+   var s=document.createElement("span");s.className="ql-sub";s.textContent=it.sub;
+   b.appendChild(l);b.appendChild(s);
+   b.addEventListener("click",function(){choose(it)});
+   b.addEventListener("mousemove",function(){if(selIdx!==i){selIdx=i;markSel()}});
+   list.appendChild(b);curItems.push(it);
+ });
+}
+function markSel(){var bs=list.querySelectorAll(".ql-item");bs.forEach(function(b,i){b.classList.toggle("sel",i===selIdx)});var on=bs[selIdx];if(on)on.scrollIntoView({block:"nearest"})}
+function openQL(){overlay.classList.remove("hidden");selIdx=0;input.value="";render("");setTimeout(function(){input.focus()},30)}
+function closeQL(){overlay.classList.add("hidden")}
+function choose(it){
+ recent=[it].concat(recent.filter(function(r){return r.label!==it.label})).slice(0,3);
+ closeQL();
+ if(it.el){it.el.click()}
+ else{var t=document.querySelector(it.sel);if(t)t.click();else if(typeof setTopMode==="function")setTopMode(it.mode)}
+ setTimeout(buildAllTOC,480);
+}
+var topbar=document.querySelector(".topbar");
+if(topbar&&!$("qlOpenBtn")){
+ var ob=document.createElement("button");ob.type="button";ob.className="btn";ob.id="qlOpenBtn";
+ ob.innerHTML='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20.5 20.5-5.2-5.2"/></svg>さがす<span class="ql-kbd">Ctrl+K</span>';
+ ob.setAttribute("aria-label","画面・単元をさがす");
+ var mm=$("btnModeMenu");topbar.insertBefore(ob,mm||null);
+ ob.addEventListener("click",openQL);
+}
+$("qlClose").addEventListener("click",closeQL);
+overlay.addEventListener("click",function(e){if(e.target===overlay)closeQL()});
+input.addEventListener("input",function(){selIdx=0;render(input.value)});
+input.addEventListener("keydown",function(e){
+ if(e.key==="ArrowDown"){e.preventDefault();selIdx=Math.min(selIdx+1,curItems.length-1);markSel()}
+ else if(e.key==="ArrowUp"){e.preventDefault();selIdx=Math.max(selIdx-1,0);markSel()}
+ else if(e.key==="Enter"){e.preventDefault();if(curItems[selIdx])choose(curItems[selIdx])}
+});
+var sc=$("scOverlay");
+$("qlShortcuts").addEventListener("click",function(){closeQL();sc.classList.remove("hidden")});
+$("scClose").addEventListener("click",function(){sc.classList.add("hidden")});
+sc.addEventListener("click",function(e){if(e.target===sc)sc.classList.add("hidden")});
+document.addEventListener("keydown",function(e){
+ if((e.ctrlKey||e.metaKey)&&(e.key==="k"||e.key==="K")){e.preventDefault();if(overlay.classList.contains("hidden"))openQL();else closeQL();return}
+ if(e.key==="Escape"){
+   if(!overlay.classList.contains("hidden")){e.stopPropagation();closeQL()}
+   else if(!sc.classList.contains("hidden")){e.stopPropagation();sc.classList.add("hidden")}
+ }
+},true);
+/* ---------- パネル内目次（全モード共通の導線） ---------- */
+var MODE_IDS=["solidMode","planeMode","theoremMode","customMode","dataMode","numMode","graphMode"];
+function buildTOC(root){
+ if(!root||root.dataset.qlToc)return;
+ var side=root.querySelector("aside.side");if(!side)return;
+ var cards=[];
+ side.querySelectorAll(":scope > section.card, :scope > .card").forEach(function(c){
+   if(c.classList.contains("hidden")||c.getAttribute("aria-hidden")==="true")return;
+   var h=c.querySelector("h2");if(!h)return;
+   cards.push({el:c,label:h.textContent.replace(/\s+/g," ").trim()});
+ });
+ if(cards.length<3)return;
+ var nav=document.createElement("nav");nav.className="ql-toc";nav.setAttribute("aria-label","この画面の道具・設定の目次");
+ var lab=document.createElement("span");lab.className="ql-toc-label";lab.textContent="目次";nav.appendChild(lab);
+ cards.slice(0,14).forEach(function(c){
+   var b=document.createElement("button");b.type="button";b.textContent=c.label;
+   b.addEventListener("click",function(){
+     c.el.scrollIntoView({block:"start",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+     c.el.classList.remove("ql-flash");void c.el.offsetWidth;c.el.classList.add("ql-flash");
+   });
+   nav.appendChild(b);
+ });
+ var ref=side.firstChild;if(ref&&ref.classList&&ref.classList.contains("wide-drawer-head"))ref=ref.nextSibling;
+ side.insertBefore(nav,ref);root.dataset.qlToc="1";
+}
+function buildAllTOC(){MODE_IDS.forEach(function(id){buildTOC($(id))})}
+buildAllTOC();
+document.addEventListener("click",function(e){
+ if(e.target.closest&&e.target.closest("#tabBar,#moreSheet,#modeTabs,.uname,#entryGrid"))setTimeout(buildAllTOC,480);
+});
+/* ---------- 先頭へ戻る ---------- */
+var topBtn=$("qlTopBtn");
+function activeScroller(){
+ for(var i=0;i<MODE_IDS.length;i++){var r=$(MODE_IDS[i]);if(r&&!r.classList.contains("hidden")){var st=r.querySelector(".stage");if(st)return st}}
+ return null;
+}
+document.addEventListener("scroll",function(){
+ var st=activeScroller();var y=st?st.scrollTop:(window.scrollY||0);
+ topBtn.classList.toggle("hidden",!(y>500));
+},true);
+topBtn.addEventListener("click",function(){
+ var rm=window.matchMedia("(prefers-reduced-motion: reduce)").matches;var beh=rm?"auto":"smooth";
+ var st=activeScroller();if(st)st.scrollTo({top:0,behavior:beh});
+ MODE_IDS.forEach(function(id){var r=$(id);if(r&&!r.classList.contains("hidden")){var sd=r.querySelector("aside.side");if(sd)sd.scrollTo({top:0,behavior:beh})}});
+ window.scrollTo({top:0,behavior:beh});
+});
+})();
+</script>
 </body>
 </html>
