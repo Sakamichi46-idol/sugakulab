@@ -5070,9 +5070,17 @@ if(bC)bC.addEventListener("click",function(){
     if(pm&&shown(pm)&&cp&&shown(cp))return[byId("consUndo"),byId("consRedo")];
     return null;
   }
+  /* 状態が前回と同じなら DOM へは一切触らない（定期同期ごとの書き込みを止める） */
+  var lastSig=null;
   function sync(){
     var t=target();
-    if(!t||!t[0]||!t[1]){bar.classList.add("hidden");document.body.classList.remove("hist-on");return}
+    if(!t||!t[0]||!t[1]){
+      if(lastSig!=="off"){lastSig="off";bar.classList.add("hidden");document.body.classList.remove("hist-on")}
+      return;
+    }
+    var sig=(t[0].disabled?"1":"0")+(t[1].disabled?"1":"0");
+    if(sig===lastSig)return;
+    lastSig=sig;
     bar.classList.remove("hidden");
     document.body.classList.add("hist-on");
     bu.disabled=!!t[0].disabled;
@@ -5081,7 +5089,9 @@ if(bC)bC.addEventListener("click",function(){
   bu.addEventListener("click",function(){var t=target();if(t&&t[0]&&!t[0].disabled)t[0].click();sync()});
   br.addEventListener("click",function(){var t=target();if(t&&t[1]&&!t[1].disabled)t[1].click();sync()});
   document.addEventListener("click",function(){setTimeout(sync,60)});
-  setInterval(sync,250);
+  /* 定期同期は保険（キーボードの取り消し等 click を伴わない変化用）に間隔を広げた（250→600ms）。
+     sync は状態の署名が同じ間は DOM に触らず即 return する。 */
+  setInterval(sync,600);
   sync();
 })();
 </script>
@@ -7332,8 +7342,9 @@ if(window.MutationObserver)labelSvgIds.forEach(function(id){var s=$(id);if(s)new
   }
   function togBtn(proxyId,targetId){
     var p=$(proxyId),t=$(targetId);if(!p||!t)return;
-    p.textContent=t.textContent;
-    p.setAttribute("aria-pressed",t.getAttribute("aria-pressed")||"false");
+    /* 同じ文言の書き直しはテキストノードを作り直して監視側の処理まで誘発するので、変わった時だけ書く */
+    var tx=t.textContent;if(p.textContent!==tx)p.textContent=tx;
+    var ap=t.getAttribute("aria-pressed")||"false";if(p.getAttribute("aria-pressed")!==ap)p.setAttribute("aria-pressed",ap);
   }
   function sync(){
     tog("opsDim2d","dim2dBtn");tog("opsDim3d","dim3dBtn");
@@ -7357,7 +7368,7 @@ if(window.MutationObserver)labelSvgIds.forEach(function(id){var s=$(id);if(s)new
       if(ps)ps.classList.toggle("hidden",!segOn);
       if(pc)pc.classList.toggle("hidden",!circOn);
       var msg=$("custPenMsg"),fm=$("custPenFabMsg");
-      if(msg&&fm)fm.textContent=msg.textContent||"";
+      if(msg&&fm){var mtx=msg.textContent||"";if(fm.textContent!==mtx)fm.textContent=mtx}
     }
   }
   setInterval(sync,300);
@@ -10980,8 +10991,15 @@ sync();
   function sortKids(container){
     var kids=Array.prototype.slice.call(container.children);
     kids.forEach(function(k,i){k.__tierOrd=i});
-    kids.sort(function(a,b){var d=tierOf(a)-tierOf(b);return d!==0?d:a.__tierOrd-b.__tierOrd});
-    kids.forEach(function(k){container.appendChild(k);delete k.__tierOrd});
+    var sorted=kids.slice().sort(function(a,b){var d=tierOf(a)-tierOf(b);return d!==0?d:a.__tierOrd-b.__tierOrd});
+    /* 並びがすでに階層順なら DOM へ一切触らない。従来は順序が同じでも全子要素を
+       appendChild し直しており、その DOM 変更が監視側（アイコン付け直し）を連鎖で
+       起こし、タップ後に裏で処理が積み重なる原因になっていた。 */
+    var same=true;
+    for(var i=0;i<kids.length;i++){if(kids[i]!==sorted[i]){same=false;break}}
+    kids.forEach(function(k){delete k.__tierOrd});
+    if(same)return;
+    sorted.forEach(function(k){container.appendChild(k)});
   }
   function organize(){
     tag();
@@ -11184,6 +11202,12 @@ button.has-ico .ico svg [stroke-dasharray]{vector-effect:non-scaling-stroke}
     return null;
   }
   function apply(b){
+    /* 高速パス：ボタンの表示テキストが前回処理時と同じなら、アイコン・読み上げ名・
+       title はすべてテキストだけで決まるので再処理しない。全ボタンの走査が
+       タップのたびに裏で走っても、実質ノーコストで終わるようにする。 */
+    var stamp=(b.textContent||"").replace(/\s+/g," ").trim();
+    if(b._icoStamp===stamp)return;
+    b._icoStamp=stamp;
     var txt=label(b);
     if(b.hasAttribute("data-wide")){
       var sv=b.querySelector("svg");
@@ -11220,10 +11244,29 @@ button.has-ico .ico svg [stroke-dasharray]{vector-effect:non-scaling-stroke}
   setTimeout(iconify,900);setTimeout(iconify,2200);
   var t=null;
   function sched(){if(t)clearTimeout(t);t=setTimeout(iconify,450)}
-  if(window.MutationObserver&&document.body){
-    new MutationObserver(sched).observe(document.body,{childList:true,subtree:true,characterData:true});
+  /* 監視は「ボタンが増えた／ボタンの文字が変わった」ときだけに絞る。
+     従来は波紋の span やキャンバスの再描画など全ての DOM 変更で全ボタンの走査が
+     走り、タップのたびに裏で重い処理が積み重なっていた。 */
+  function relevant(muts){
+    for(var i=0;i<muts.length;i++){
+      var m=muts[i],j,n;
+      if(m.type==="characterData"){var p=m.target&&m.target.parentElement;if(p&&p.closest&&p.closest("button"))return true;continue}
+      var nodes=[];
+      if(m.addedNodes)for(j=0;j<m.addedNodes.length;j++)nodes.push(m.addedNodes[j]);
+      if(m.removedNodes)for(j=0;j<m.removedNodes.length;j++)nodes.push(m.removedNodes[j]);
+      for(j=0;j<nodes.length;j++){
+        n=nodes[j];if(!n||n.nodeType!==1)continue;
+        if(n.classList&&n.classList.contains("rip2"))continue;
+        if(n.tagName==="BUTTON"||(n.querySelector&&n.querySelector("button")))return true;
+        if(n.closest&&n.closest("button"))return true;
+      }
+    }
+    return false;
   }
-  document.addEventListener("click",function(){setTimeout(iconify,350)},true);
+  if(window.MutationObserver&&document.body){
+    new MutationObserver(function(muts){if(relevant(muts))sched()}).observe(document.body,{childList:true,subtree:true,characterData:true});
+  }
+  document.addEventListener("click",function(){sched()},true);
 })();
 </script>
 <style>
@@ -11566,6 +11609,7 @@ body:has(#customMode:not(.hidden)) .hist-bar,body.wide-on:has(>#customMode.is-wi
   }
   /* ---------- 定期同期（モード切替・広く見る・幅の変化に追随） ---------- */
   var mqDesk=window.matchMedia("(min-width:901px)");
+  var lastHistSig=null;
   function sync(){
     if(croot&&strip){
       var want=true; /* 帯はサイトの構造として常駐させる（通常表示・広く見る・全幅共通） */
@@ -11574,7 +11618,11 @@ body:has(#customMode:not(.hidden)) .hist-bar,body.wide-on:has(>#customMode.is-wi
       else if(!want&&inStrip&&custInStrip)custRestore();
       else if(want&&inStrip)custInStrip=true;
     }
-    histSync();
+    /* 履歴バーの移動先は「どのモードが見えているか」だけで決まる。変わらない間は
+       全文検索（querySelectorAll）を繰り返さない。 */
+    var sig="";
+    ["solidMode","planeMode","graphMode"].forEach(function(id){var r=$(id);if(r&&!r.classList.contains("hidden"))sig+=id+";"});
+    if(sig!==lastHistSig){lastHistSig=sig;histSync()}
   }
   sync();
   setInterval(sync,500);
@@ -11796,12 +11844,20 @@ button,summary,[role="button"]{transition:transform .13s ease-out,filter .13s ea
     return !!t.closest("svg");
   }
   document.addEventListener("gesturestart",function(e){if(isDrawSurfaceTap(e.target))e.preventDefault()});
-  var lastTap=0;
+  var lastTap=0,lastTapSurf=null;
+  function tapSurfaceOf(t){
+    if(!t||!t.closest)return null;
+    var c=t.closest("canvas");if(c)return c;
+    if(typeof dragSurfaceOf==="function"){var s=dragSurfaceOf(t);if(s)return s}
+    return t.closest("svg");
+  }
   document.addEventListener("touchend",function(e){
     if(!isDrawSurfaceTap(e.target))return;
-    var now=Date.now();
-    if(now-lastTap<350)e.preventDefault();
-    lastTap=now;
+    /* 打ち消しは「同じ描画サーフェスへの連続タップ」のときだけ。前のタップが
+       別の場所（ボタン等）だった場合にまで click を消さないようにする。 */
+    var surf=tapSurfaceOf(e.target),now=Date.now();
+    if(surf&&surf===lastTapSurf&&now-lastTap<350)e.preventDefault();
+    lastTap=now;lastTapSurf=surf;
   },{passive:false});
   document.addEventListener("selectstart",function(e){
     var t=e.target;
@@ -12111,8 +12167,10 @@ function placeCluster(zc){
   var maxEdge=window.innerHeight-76;
   if(edgeV>maxEdge)bottom+=(edgeV-maxEdge);
   if(host.clientHeight>170)bottom=Math.min(bottom,host.clientHeight-148);
-  zc.el.style.bottom=Math.max(6,bottom)+"px";
-  zc.el.style.right=Math.max(6,right)+"px";
+  /* 同じ値の書き直しはスタイル再計算を誘発するので、変わったときだけ書く */
+  var bpx=Math.max(6,bottom)+"px",rpx=Math.max(6,right)+"px";
+  if(zc.el.style.bottom!==bpx)zc.el.style.bottom=bpx;
+  if(zc.el.style.right!==rpx)zc.el.style.right=rpx;
 }
 function placeAllClusters(){ZCLUSTERS.forEach(placeCluster)}
 [["custSvg","cust","panResetCust"],["presetSvg","preset","panResetPreset"],["consSvg","cons","panResetCons"],["ovlSvg","ovl","panResetOvl"],["graphSvg","graph","gResetView"]].forEach(function(cfg){
@@ -12831,6 +12889,20 @@ body.menu-open .hist-bar{opacity:0!important;visibility:hidden!important;pointer
   }
   function sync(rec){
     var root=rec.root,show=false;
+    /* 状態の署名が前回と同じなら、レイアウト読み取り（lift の getBoundingClientRect）ごと
+       丸ごと省く。定期同期が、変化のない間はクラス名の比較だけで終わる。
+       署名には、帯（ドック）の高さを変えうる要素（ペン候補ボタンの出し入れ・案内文）も含める。 */
+    var msEl=$("moreSheet");
+    var penSeg=$("custPenToSeg"),penCir=$("custPenToCircle"),penMsg=$("custPenMsg");
+    var sig=root.className+"|"+document.body.className+"|"+document.documentElement.className+"|"+(msEl&&!msEl.classList.contains("hidden")?1:0)
+      +"|"+(mq.matches?1:0)+"|"+window.innerWidth+"x"+window.innerHeight
+      +"|"+(penSeg&&!penSeg.classList.contains("hidden")?1:0)+(penCir&&!penCir.classList.contains("hidden")?1:0)
+      +"|"+(penMsg?penMsg.textContent:"");
+    if(sig===rec._syncSig){
+      if(rec.open)refreshItems(rec); /* 開いている間だけは項目の追随を続ける */
+      return;
+    }
+    rec._syncSig=sig;
     if(mq.matches&&!root.classList.contains("hidden")){
       show=true;
       if(document.body.classList.contains("menu-open"))show=false; /* 案内・設定パネル */
@@ -12842,7 +12914,8 @@ body.menu-open .hist-bar{opacity:0!important;visibility:hidden!important;pointer
     var on=rec.wrap.classList.contains("on");
     if(show&&!on)rec.wrap.classList.add("on");
     else if(!show&&on){rec.wrap.classList.remove("on");if(rec.open)setOpen(rec,false)}
-    rec.wrap.classList.toggle("wide",root.classList.contains("is-wide"));
+    var wide=root.classList.contains("is-wide");
+    if(rec.wrap.classList.contains("wide")!==wide)rec.wrap.classList.toggle("wide",wide);
     if(show){refreshItems(rec);lift(rec)}
   }
   var recs=[];
@@ -12873,12 +12946,15 @@ body.menu-open .hist-bar{opacity:0!important;visibility:hidden!important;pointer
   document.addEventListener("click",function(){setTimeout(syncAll,90)},true);
   window.addEventListener("resize",syncAll);
   if(mq.addEventListener)mq.addEventListener("change",syncAll);
-  setInterval(syncAll,450);
+  /* 定期同期は保険として残すが間隔を広げた（450→1000ms）。実際の変化は
+     click／resize／幅の変化で即時に拾うので、表示の追随は変わらない。
+     sync 自体も署名が同じ間はクラス比較だけで早期 return する。 */
+  setInterval(syncAll,1000);
   syncAll();
 })();
 </script>
 <style>
-/* ===== 小さな動き追加：トースト通知／ボタンの波紋／ボトムシートの取っ手 ===== */
+/* ===== 小さな動き追加：トースト通知／ボトムシートの取っ手 ===== */
 /* トースト：画面上部中央に小さく出し、数秒で自動で消える。スタック自体は pointer-events:none で操作を一切邪魔しない */
 #toastStack{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:295;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;width:max-content;max-width:calc(100vw - 24px)}
 .toast-item{background:var(--ink);color:var(--bg);font-size:13.5px;font-weight:700;line-height:1.4;padding:9px 16px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.28);max-width:100%;text-align:center;animation:toastIn .25s ease-out}
@@ -12886,14 +12962,6 @@ body.menu-open .hist-bar{opacity:0!important;visibility:hidden!important;pointer
 @keyframes toastIn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:translateY(0)}}
 @media (prefers-reduced-motion:reduce){.toast-item{animation:none}.toast-item.out{transition:none}}
 @media print{#toastStack{display:none!important}}
-/* 波紋（リップル）：既存の押下フィードバック（:active の brightness＋scale）に重ねる、薄い波紋だけを足す。
-   クリップ／相対配置は波紋が生きている間だけ付ける（終われば外す） */
-button.rip-clip{overflow:hidden}
-button.rip-pos{position:relative}
-.rip{position:absolute;border-radius:50%;background:var(--accent);opacity:.2;pointer-events:none;transform:translate(-50%,-50%) scale(0);animation:ripAnim .5s ease-out forwards;z-index:0}
-button.primary .rip,.btn.primary .rip,button.on .rip{background:#fff;opacity:.35}
-@keyframes ripAnim{to{transform:translate(-50%,-50%) scale(1);opacity:0}}
-@media (prefers-reduced-motion:reduce){.rip{display:none}}
 /* ボトムシートの取っ手：スマホ・タブレット幅（〜900px）で道具シートの見出し中央に、
    下へ引いて閉じられることを示す小さなバーを出す。見出し自体は既存のスワイプで閉じる実装のまま */
 @media (max-width:900px){
@@ -12901,6 +12969,14 @@ button.primary .rip,.btn.primary .rip,button.on .rip{background:#fff;opacity:.35
   #moreSheet .ms-title{position:relative;padding-top:12px}
   #moreSheet .ms-title::before{content:"";position:absolute;left:50%;top:0;transform:translateX(-50%);width:40px;height:4px;border-radius:99px;background:var(--line);pointer-events:none}
 }
+.rip{position:absolute;border-radius:50%;pointer-events:none;background:var(--accent);opacity:.2;z-index:0;animation:ripAnim .5s ease-out forwards}
+button.primary .rip,button.on .rip{background:#fff;opacity:.35}
+.rip-clip{overflow:hidden!important}
+.rip-pos{position:relative!important}
+@keyframes ripAnim{from{transform:scale(.2);opacity:.2}to{transform:scale(1);opacity:0}}
+button.primary .rip,button.on .rip{animation-name:ripAnimOn}
+@keyframes ripAnimOn{from{transform:scale(.2);opacity:.35}to{transform:scale(1);opacity:0}}
+@media (prefers-reduced-motion:reduce){.rip{display:none}}
 </style>
 <script>
 (function(){
@@ -12920,36 +12996,42 @@ window.showToast=function(text){
   el=document.createElement("div");el.className="toast-item";el.textContent=text;s.appendChild(el);armTimer(el);
 };
 /* ---------- ボタンの波紋（リップル） ----------
-   既存の押下フィードバック（:active の brightness＋scale）はそのままに、薄い波紋だけを足す。
-   対象は HTML の button だけ：キャンバス（SVG）へのタップ配置・ピンチ判定には一切触れない。
-   独自のタップ演出を持つ場所（下部タブバー／右下の扇メニュー／右端の縦タブ／「もっと見る」の行）は二重になるので除く。 */
-var reduced=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-if(!reduced){
-  document.addEventListener("pointerdown",function(e){
-    if(e.button!==undefined&&e.button!==0)return;
-    var t=e.target;
-    if(!t||!t.closest)return;
-    var b=t.closest("button");
-    if(!b||b.disabled)return;
-    if(b.closest("#tabBar,.fav-fab,#moreSheet")||b.classList.contains("side-edge-tab"))return;
-    var cx=e.clientX,cy=e.clientY;
-    requestAnimationFrame(function(){
-      if(!b.isConnected)return;
-      var r=b.getBoundingClientRect();
-      if(r.width<8||r.height<8)return;
-      var wasStatic=false;
-      try{wasStatic=window.getComputedStyle(b).position==="static"}catch(err){}
-      b.classList.add("rip-clip");
-      if(wasStatic)b.classList.add("rip-pos");
-      var d=Math.max(r.width,r.height)*2.2;
-      var rip=document.createElement("span");rip.className="rip";rip.setAttribute("aria-hidden","true");
-      rip.style.width=d+"px";rip.style.height=d+"px";
-      rip.style.left=(cx-r.left)+"px";rip.style.top=(cy-r.top)+"px";
-      b.appendChild(rip);
-      setTimeout(function(){if(rip.parentNode)rip.remove();if(!b.querySelector(".rip")){b.classList.remove("rip-clip");b.classList.remove("rip-pos")}},580);
-    });
-  },{passive:true});
-}
+   pointerdown では座標と対象ボタンだけを控え、矩形・計算済みスタイルの取得と
+   波紋 span の生成・追加は requestAnimationFrame の中へ移した。タップ→click の
+   経路で同期的なレイアウト／スタイル再計算が走らないようにするため。
+   見た目（色・不透明度・拡大アニメーション）と除外対象、580ms の後片付けは
+   従来どおり。 */
+document.addEventListener("pointerdown",function(e){
+  if(e.button!==undefined&&e.button!==0)return;
+  var t=e.target;
+  if(!t||!t.closest)return;
+  var b=t.closest("button");
+  if(!b||b.disabled)return;
+  if(b.closest("#tabBar,#moreSheet"))return;
+  if(b.classList.contains("fav-fab")||b.classList.contains("side-edge-tab"))return;
+  var x=e.clientX,y=e.clientY,btn=b;
+  requestAnimationFrame(function(){
+    if(!btn.isConnected)return;
+    var r=btn.getBoundingClientRect();
+    if(!r.width||!r.height)return;
+    var cs=getComputedStyle(btn);
+    var posFix=false,clipFix=false;
+    if(cs.position==="static"){btn.classList.add("rip-pos");posFix=true}
+    if(cs.overflow!=="hidden"){btn.classList.add("rip-clip");clipFix=true}
+    var d=Math.max(r.width,r.height)*2.2;
+    var s=document.createElement("span");
+    s.className="rip";
+    s.style.width=s.style.height=d+"px";
+    s.style.left=(x-r.left-d/2)+"px";
+    s.style.top=(y-r.top-d/2)+"px";
+    btn.appendChild(s);
+    setTimeout(function(){
+      if(s.parentNode)s.remove();
+      if(posFix)btn.classList.remove("rip-pos");
+      if(clipFix)btn.classList.remove("rip-clip");
+    },580);
+  });
+},true);
 })();
 </script>
 <style>
@@ -13029,8 +13111,8 @@ function makeInk(parent,id){var s=document.createElement("span");s.id=id;s.setAt
 function placeInk(ink,target,bodyCls){
   if(!ink)return;
   var pr=ink.parentElement;if(!pr||!target){ink.classList.remove("on");return}
-  var cs;try{cs=window.getComputedStyle(pr)}catch(e){return}
-  if(cs.display==="none"||cs.visibility==="hidden"){ink.classList.remove("on");return}
+  /* 親が display:none のときは対象の rect が 0 になり、下の大きさチェックで隠れる。
+     ここで getComputedStyle を呼ぶとタブ切替のたびにスタイル再計算が走るので測らない */
   var tr=target.getBoundingClientRect();
   if(tr.width<4||tr.height<4){ink.classList.remove("on");return}
   var br=pr.getBoundingClientRect();
@@ -13107,7 +13189,13 @@ function evalHdr(){
   for(i=0;i<cands.length;i++){y=Math.max(y,cands[i].scrollTop||0)}
   if(y>44)applyHdr(true);else if(y<14)applyHdr(false);
 }
-document.addEventListener("scroll",evalHdr,{capture:true,passive:true});
+/* スクロールのたびに全モードの DOM を引き直さないよう、1フレームに1回へ間引く */
+var hdrTick=false;
+document.addEventListener("scroll",function(){
+  if(hdrTick)return;hdrTick=true;
+  var run=function(){hdrTick=false;evalHdr()};
+  if(window.requestAnimationFrame)requestAnimationFrame(run);else setTimeout(run,16);
+},{capture:true,passive:true});
 if(window.MutationObserver){
   var ho=new MutationObserver(function(){setTimeout(evalHdr,40)});
   ["homeView","customMode","solidMode","planeMode","graphMode","theoremMode","dataMode","numMode"].forEach(function(id){var e=$(id);if(e)ho.observe(e,{attributes:true,attributeFilter:["class"]})});
@@ -13554,9 +13642,12 @@ function activeScroller(){
  for(var i=0;i<MODE_IDS.length;i++){var r=$(MODE_IDS[i]);if(r&&!r.classList.contains("hidden")){var st=r.querySelector(".stage");if(st)return st}}
  return null;
 }
+/* スクロールのたびに全モードを引き直さないよう、1フレームに1回へ間引く */
+var topTick=false;
 document.addEventListener("scroll",function(){
- var st=activeScroller();var y=st?st.scrollTop:(window.scrollY||0);
- topBtn.classList.toggle("hidden",!(y>500));
+ if(topTick)return;topTick=true;
+ var run=function(){topTick=false;var st=activeScroller();var y=st?st.scrollTop:(window.scrollY||0);topBtn.classList.toggle("hidden",!(y>500))};
+ if(window.requestAnimationFrame)requestAnimationFrame(run);else setTimeout(run,16);
 },true);
 topBtn.addEventListener("click",function(){
  var rm=window.matchMedia("(prefers-reduced-motion: reduce)").matches;var beh=rm?"auto":"smooth";
@@ -13566,5 +13657,34 @@ topBtn.addEventListener("click",function(){
 });
 })();
 </script>
+<style>
+/* ===== タップ反応性・被りの総点検（今回の修正） =====
+   1) 作図キャンバスの道具バー：帯の中で横スクロール領域に押し込まれ、390px幅では
+      バーの実幅が136pxまで潰れて「測る」「変換」が画面外に出ていた（監査で実測）。
+      帯を折り返し可能にし、道具バーは必ず全幅の自分の行を持つようにする。
+      横スクロールとスナップには頼らず、全ボタンが常時見えて直接タップできる。
+      広く見るのドックでは、帯側の横スクロールに一本化し（道具バーの二重スクロールをやめ）、
+      全ボタンが帯のスクロールで届くようにする。 */
+#customMode:not(.is-wide) #custWideStrip{flex-wrap:wrap;height:auto;min-height:54px;border-radius:24px}
+#customMode:not(.is-wide) #custWideStrip #custPenbar{flex:1 1 100%;flex-wrap:wrap;overflow:visible}
+#custWideStrip #custPenbar{scroll-snap-type:none;-webkit-mask-image:none;mask-image:none}
+#custWideStrip #custPenbar>.seg{flex:0 1 auto}
+#custWideStrip #custPenbar::after{content:none}
+#custWideStrip .tool-cats{flex-wrap:wrap}
+#customMode.is-wide #custWideStrip{overflow-x:auto}
+#customMode.is-wide #custWideStrip #custPenbar{flex:0 0 auto;overflow:visible}
+/* 2) 道具・設定パネル：スクロール末尾に固定バー（下部タブバー等）の高さ分の余白を足し、
+      最下段のボタン全体がバーの上に完全に出るようにする（全モード共通・シート／ドロワー／広く見る）。 */
+@media screen{
+#solidMode:not(.is-wide) .side,#planeMode:not(.is-wide) .side,#theoremMode:not(.is-wide) .side,#customMode:not(.is-wide) .side,#dataMode:not(.is-wide) .side,#numMode:not(.is-wide) .side,#graphMode:not(.is-wide) .side{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+#solidMode.is-wide .side,#planeMode.is-wide .side,#theoremMode.is-wide .side,#customMode.is-wide .side,#dataMode.is-wide .side,#numMode.is-wide .side,#graphMode.is-wide .side{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+}
+/* 3) 単元検索の行：件数表示などが横幅を押し広げ、ホーム画面が横にずれて
+      「習ったところから探す」の見出し左端が見切れる幅があった。行が必ず幅に収まるようにする。 */
+.unit-search{max-width:100%}
+.us-field{min-width:0}
+.us-field input{min-width:0}
+.us-count{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+</style>
 </body>
 </html>
