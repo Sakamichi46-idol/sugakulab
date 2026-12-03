@@ -13067,6 +13067,24 @@ body.drag-lock svg,body.drag-lock svg *,body.drag-lock canvas{cursor:grabbing!im
   #solidMode .viewbar .seg,#planeMode .viewbar .seg,#graphMode .viewbar .seg{flex:0 0 auto;max-width:100%}
 }
 </style>
+<style>
+/* ===== 改善第6弾：作図の浮動ドックも狭い幅では通常の帯にし、道具を全部見せる ===== */
+@media (max-width:1100px){
+  #customMode:not(.is-wide) #custWideStrip{position:static;width:auto;max-width:none;height:auto;flex-wrap:wrap;overflow:visible;transform:none;opacity:1;visibility:visible;margin:0 0 8px}
+  #customMode:not(.is-wide) .cust-penbar{flex-wrap:wrap;overflow:visible;width:auto;flex:0 1 auto}
+  #customMode:not(.is-wide) .cust-penbar .seg{flex-wrap:wrap;flex:0 1 auto}
+  #customMode:not(.is-wide) .cust-penbar .seg button{flex:0 0 auto}
+}
+</style>
+<style>
+/* ===== 改善第7弾：作図ドックの実行時に足される指定より強く、帯として畳める形に固定 ===== */
+@media (max-width:1100px){
+  #customMode:not(.is-wide) #custWideStrip{overflow:visible;border-radius:var(--radius)}
+  #customMode:not(.is-wide) #custWideStrip .cust-penbar{flex-wrap:wrap;overflow:visible}
+  #customMode:not(.is-wide) #custWideStrip .tool-cats{flex-wrap:wrap;max-width:100%}
+  #customMode:not(.is-wide) #custWideStrip .cust-penbar .seg{flex:0 1 auto}
+}
+</style>
 <script>
 (function(){
 "use strict";
