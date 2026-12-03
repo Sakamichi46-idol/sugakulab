@@ -13051,6 +13051,15 @@ body.drag-lock svg,body.drag-lock svg *,body.drag-lock canvas{cursor:grabbing!im
   .viewbox p.note.m-only{padding-right:92px}
 }
 </style>
+<style>
+/* ===== 改善第4弾：バーの内側スクロールを解体し、全ボタンをバーの直接の並びにする ===== */
+@media (max-width:1100px){
+  #solidMode .viewbar .bar-scroll,#planeMode .viewbar .bar-scroll,#graphMode .viewbar .bar-scroll{display:contents}
+  #solidMode .viewbar .seg,#planeMode .viewbar .seg,#graphMode .viewbar .seg{flex-wrap:wrap;flex:0 1 auto;border-radius:12px}
+  #solidMode .viewbar .btn,#planeMode .viewbar .btn,#graphMode .viewbar .btn{flex:0 1 auto}
+  #solidMode .viewbar .wide-tools-btn,#planeMode .viewbar .wide-tools-btn,#graphMode .viewbar .wide-tools-btn{position:static}
+}
+</style>
 <script>
 (function(){
 "use strict";
