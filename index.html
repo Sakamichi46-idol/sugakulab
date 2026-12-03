@@ -13097,6 +13097,19 @@ if(!reduced){
  }
 })();
 </script>
+<div id="qlOverlay" class="ql-overlay hidden" role="dialog" aria-modal="true" aria-label="画面と単元をさがす">
+  <div class="ql-dialog">
+    <div class="ql-head">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20.5 20.5-5.2-5.2"/></svg>
+      <input id="qlInput" type="text" placeholder="画面・単元の名前でさがす（例：三平方、箱ひげ、作図）" aria-label="画面・単元の名前でさがす" autocomplete="off">
+      <button class="btn small" id="qlClose" type="button">閉じる</button>
+    </div>
+    <div class="ql-list" id="qlList" role="listbox" aria-label="候補"></div>
+    <div class="ql-foot">
+      <span class="note">↑↓で選んで Enter／Escで閉じる。どの画面からでも、行きたい場所へ1〜2手で移動できます。</span>
+    </div>
+  </div>
+</div>
 <script>
 "use strict";
 /* ===== スライダーの数値ラベルをタップして直接入力（Desmos／GeoGebra式） =====
@@ -13258,18 +13271,32 @@ document.addEventListener("keydown",function(e){
 
 })();
 </script>
-<div id="qlOverlay" class="ql-overlay hidden" role="dialog" aria-modal="true" aria-label="画面と単元をさがす">
-  <div class="ql-dialog">
-    <div class="ql-head">
-      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20.5 20.5-5.2-5.2"/></svg>
-      <input id="qlInput" type="text" placeholder="画面・単元の名前でさがす（例：三平方、箱ひげ、作図）" aria-label="画面・単元の名前でさがす" autocomplete="off">
-      <button class="btn small" id="qlClose" type="button">閉じる</button>
-    </div>
-    <div class="ql-list" id="qlList" role="listbox" aria-label="候補"></div>
-    <div class="ql-foot">
-      <span class="note">↑↓で選んで Enter／Escで閉じる。どの画面からでも、行きたい場所へ1〜2手で移動できます。</span>
-    </div>
-  </div>
-</div>
+<script>
+"use strict";
+/* ===== 立体：寸法を大きくしても全体が枠に収まるよう、組み立て直しのたびに必要ならカメラを引く（戻し後の改善） =====
+   既定の見え方は変えない（収まっているときは何もしない）。角度は保持し、距離だけを広げる。 */
+(function(){
+  if(typeof buildSolid!=="function")return;
+  var orig=buildSolid;
+  window.buildSolid=function(){
+    var r=orig.apply(this,arguments);
+    try{
+      if(typeof THREE!=="undefined"&&typeof camera!=="undefined"&&typeof controls!=="undefined"&&typeof faceMeshes!=="undefined"&&faceMeshes&&faceMeshes.length&&camera&&controls){
+        var box=new THREE.Box3(),tmp=new THREE.Box3(),has=false;
+        faceMeshes.forEach(function(f){if(f&&f.mesh){tmp.setFromObject(f.mesh);if(!tmp.isEmpty()){box.union(tmp);has=true}}});
+        if(has){
+          var sph=box.getBoundingSphere(new THREE.Sphere());
+          var need=sph.radius/Math.tan(camera.fov*Math.PI/360)*1.02;
+          var off=camera.position.clone().sub(controls.target);
+          var dist=off.length();
+          var nd=Math.min(30,Math.max(dist,need));
+          if(nd>dist+0.01){off.setLength(nd);camera.position.copy(controls.target).add(off);if(controls.update)controls.update()}
+        }
+      }
+    }catch(e){}
+    return r;
+  };
+})();
+</script>
 </body>
 </html>
