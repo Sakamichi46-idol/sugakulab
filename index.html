@@ -336,7 +336,7 @@ html.fs-xlarge .draft-row .ddate{font-size:14.5px}
 </style>
 <style>
 /* ===== GeoGebra風サイド開閉（PC・通常表示）：右の道具パネルが横からスライド開閉し、キャンバスが広がる ===== */
-.side-edge-tab{display:none}
+.side-edge-tab.wide-edge-tab{display:none}
 @media (min-width:901px){
 #solidMode:not(.is-wide) .side,#planeMode:not(.is-wide) .side,#theoremMode:not(.is-wide) .side,#customMode:not(.is-wide) .side,#dataMode:not(.is-wide) .side,#numMode:not(.is-wide) .side,#graphMode:not(.is-wide) .side{transition:margin-right .28s ease}
 #solidMode.side-closed:not(.is-wide) .side,#planeMode.side-closed:not(.is-wide) .side,#theoremMode.side-closed:not(.is-wide) .side,#customMode.side-closed:not(.is-wide) .side,#dataMode.side-closed:not(.is-wide) .side,#numMode.side-closed:not(.is-wide) .side,#graphMode.side-closed:not(.is-wide) .side{margin-right:-372px}
@@ -13092,7 +13092,6 @@ body.drag-lock svg,body.drag-lock svg *,body.drag-lock canvas{cursor:grabbing!im
 .entrygrid button svg{flex:none;color:var(--accent)}
 .entrygrid button .entry-txt{flex:1 1 auto;min-width:0}
 </style>
-
 <script>
 (function(){
 "use strict";
@@ -13392,5 +13391,28 @@ document.addEventListener("keydown",function(e){
   else{var ttl=sheet.querySelector(".ms-title");if(ttl&&ttl.nextSibling)sheet.insertBefore(rb,ttl.nextSibling);else sheet.insertBefore(rb,sheet.firstChild)}
 })();
 </script>
+<style>
+/* ===== 重なり解消（2026-12-03）：広く見るのピル／「…」ポップ／作図ドックの道具／単元タブの圧縮 ===== */
+body.wide-on #btnModeMenu{margin-right:154px}
+.stage:has(.note-pop:not([hidden])) .viewbar>*:not(.note-pop-wrap){visibility:hidden}
+body.wide-on:has(#customMode.is-wide) #btnModeMenu{margin-right:0}
+@media (min-width:601px){
+  #customMode.is-wide .wide-exit-pill{top:58px}
+  #customMode.is-wide #custWideStrip{top:110px}
+}
+@media (max-width:600px){
+  body.wide-on:has(#customMode.is-wide) #btnModeMenu{display:none}
+}
+@media (max-width:900px){
+  #customMode.is-wide #custWideStrip{flex-wrap:wrap;height:auto;border-radius:18px}
+  #customMode.is-wide #custPenbar{flex:1 1 auto;min-width:0;flex-wrap:wrap;overflow:visible}
+  #customMode.is-wide #custPenbar .seg{flex:0 1 auto}
+  #customMode.is-wide #custPenbar .tool-cats{flex:1 1 100%;flex-wrap:wrap;max-width:100%}
+}
+@media (max-width:480px){
+  #dataMode:not(.is-wide) .viewbar,#numMode:not(.is-wide) .viewbar{flex-wrap:wrap;overflow:visible}
+  #dataMode .viewbar .seg,#numMode .viewbar .seg{flex:1 1 100%;max-width:100%}
+}
+</style>
 </body>
 </html>
