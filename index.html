@@ -11341,7 +11341,8 @@ body.wide-on:has(>#customMode.is-wide.dock-closed) .hist-bar{bottom:calc(12px + 
   setInterval(function(){
     roots.forEach(function(r){
       if(!r.classList.contains("is-wide")){
-        r.classList.remove("dock-closed");r.classList.remove("bar-closed");
+        if(r.classList.contains("dock-closed"))r.classList.remove("dock-closed");
+        if(r.classList.contains("bar-closed"))r.classList.remove("bar-closed");
       }
     });
   },300);
@@ -13091,6 +13092,7 @@ body.drag-lock svg,body.drag-lock svg *,body.drag-lock canvas{cursor:grabbing!im
 .entrygrid button svg{flex:none;color:var(--accent)}
 .entrygrid button .entry-txt{flex:1 1 auto;min-width:0}
 </style>
+
 <script>
 (function(){
 "use strict";
