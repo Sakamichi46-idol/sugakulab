@@ -13401,7 +13401,7 @@ body.wide-on:has(#customMode.is-wide) #btnModeMenu{margin-right:0}
   #customMode.is-wide #custWideStrip{top:110px}
 }
 @media (max-width:600px){
-  body.wide-on:has(#customMode.is-wide) #btnModeMenu{display:none}
+  #customMode.is-wide .wide-exit-pill{top:auto;right:auto;left:8px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}
 }
 @media (max-width:900px){
   #customMode.is-wide #custWideStrip{flex-wrap:wrap;height:auto;border-radius:18px}
@@ -13412,6 +13412,10 @@ body.wide-on:has(#customMode.is-wide) #btnModeMenu{margin-right:0}
 @media (max-width:480px){
   #dataMode:not(.is-wide) .viewbar,#numMode:not(.is-wide) .viewbar{flex-wrap:wrap;overflow:visible}
   #dataMode .viewbar .seg,#numMode .viewbar .seg{flex:1 1 100%;max-width:100%}
+}
+@media (max-width:900px){
+  /* パネルを閉じたときのステージ右余白（32px）の分もキャンバスの箱を広げ、図を画面の右端まで届かせる（帯の復活） */
+  #solidMode.side-closed:not(.is-wide) .stage .viewbox,#planeMode.side-closed:not(.is-wide) .stage .viewbox,#theoremMode.side-closed:not(.is-wide) .stage .viewbox,#customMode.side-closed:not(.is-wide) .stage .viewbox,#dataMode.side-closed:not(.is-wide) .stage .viewbox,#numMode.side-closed:not(.is-wide) .stage .viewbox,#graphMode.side-closed:not(.is-wide) .stage .viewbox{width:calc(100% + 48px);margin-right:-40px}
 }
 </style>
 </body>
