@@ -708,7 +708,7 @@ body>#homeView{flex:1 1 auto;min-height:0;overflow-y:auto;width:100%}
     </div>
     <div class="fs-setting">
       <span class="fs-label">キーボード（パソコンのとき）</span>
-      <span class="note" style="margin:0">元に戻す：Ctrl+Z／やり直し：Ctrl+Shift+Z・Ctrl+Y／印刷：Ctrl+P。作図キャンバスでは、Deleteで選んだ点を消し、Escで選択を外せます。</span>
+      <span class="note" style="margin:0">元に戻す：Ctrl+Z／やり直し：Ctrl+Shift+Z・Ctrl+Y／印刷：Ctrl+P。作図キャンバスでは、Deleteで選んだ点を消し、Escで選択を外せます。スライダーの数値は、タップ／クリックで直接入力できます。</span>
     </div>
   </div>
 </header>
@@ -12970,6 +12970,58 @@ body.drag-lock svg,body.drag-lock svg *,body.drag-lock canvas{cursor:grabbing!im
   #numMode.is-wide .cas-row{padding-right:0}
 }
 </style>
+<style>
+/* ===== 使いやすさ改善：スライダーの数値をタップして直接入力／タッチターゲットの拡大 =====
+   参考サイト（Desmos／GeoGebra）はスライダーの読み取り値をタップして数値を打てる。
+   数値入力が横に無いスライダーの .val 表示をタップ可能にし、その場で書き換えられるようにする。 */
+.val-edit{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+.val-edit:hover,.val-edit:focus-visible{color:var(--accent)}
+.val-edit-in{width:84px;min-height:38px;padding:2px 8px;border:1.5px solid var(--accent);border-radius:6px;background:var(--panel);color:var(--ink);font:inherit;font-weight:700}
+/* 指で触る環境では、小さいボタンとセグメントの当たり判定をアプリ標準（40px以上）に広げる */
+@media (pointer:coarse){
+  .btn.small{min-height:40px;padding-top:6px;padding-bottom:6px}
+  .seg button{min-height:40px;padding-top:8px;padding-bottom:8px}
+  .mode-tabs button{min-height:40px}
+  .us-clear{width:40px;height:40px;min-height:40px}
+}
+</style>
+<style>/* ===== 全体検索ランチャー（戻し第2便：入口は「もっと見る」シートに統合） ===== */
+
+.ql-overlay{position:fixed;inset:0;z-index:400;background:rgba(15,22,20,.48);display:flex;align-items:flex-start;justify-content:center;padding:8vh 14px 14px}
+
+.ql-overlay.hidden{display:none}
+
+.ql-dialog{background:var(--panel);color:var(--ink);width:min(620px,100%);max-height:78dvh;display:flex;flex-direction:column;border-radius:16px;box-shadow:0 24px 60px rgba(10,18,16,.35);overflow:hidden}
+
+.ql-head{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
+
+.ql-head svg{flex:none;color:var(--sub)}
+
+#qlInput{flex:1 1 auto;min-width:0;border:0;background:transparent;color:var(--ink);font:inherit;font-size:16.5px;font-weight:600;padding:6px 2px}
+
+#qlInput:focus{outline:none}
+
+.ql-head:focus-within{border-bottom-color:var(--accent)}
+
+#qlClose{flex:none}
+
+.ql-list{overflow-y:auto;padding:6px}
+
+.ql-group{font-size:11.5px;font-weight:700;letter-spacing:.06em;color:var(--sub);padding:10px 10px 4px}
+
+.ql-item{display:flex;align-items:baseline;gap:10px;width:100%;text-align:left;border:0;background:transparent;color:var(--ink);border-radius:10px;padding:10px;font:inherit;cursor:pointer;min-height:44px}
+
+.ql-item .ql-label{font-size:15px;font-weight:700;line-height:1.35}
+
+.ql-item .ql-sub{font-size:12px;color:var(--sub);font-weight:600;white-space:nowrap}
+
+.ql-item.sel,.ql-item:hover{background:var(--accent-soft)}
+
+.ql-empty{padding:22px 14px;color:var(--sub);font-size:14px;line-height:1.6}
+
+.ql-foot{display:flex;align-items:center;gap:8px;padding:9px 12px;border-top:1px solid var(--line);flex-wrap:wrap}
+
+.ql-foot .note{margin:0}</style>
 <script>
 (function(){
 "use strict";
@@ -13045,5 +13097,179 @@ if(!reduced){
  }
 })();
 </script>
+<script>
+"use strict";
+/* ===== スライダーの数値ラベルをタップして直接入力（Desmos／GeoGebra式） =====
+   対象：数値入力が横に無い行の、数値だけ（＋単位）で表示されている .val。
+   書き換えは既存の input／change イベント経路にそのまま流すので、保存・復元・連動表示には触れない。
+   分数表示（1/2）や文章表示（「閉 0%」など）は対象にしない。 */
+(function(){
+  function enhance(){
+    document.querySelectorAll('input[type="range"]').forEach(function(r){
+      if(r.dataset.valEdit)return;
+      var host=r.closest(".row")||r.parentElement;
+      if(!host)return;
+      if(host.querySelectorAll('input[type="range"]').length>1)return;
+      if(host.querySelector('input[type="number"]'))return;
+      var span=host.querySelector(".val");
+      if(!span||span.dataset.valEdit)return;
+      var m=String(span.textContent).trim().match(/^(-?\d+(?:\.\d+)?)(%|°|cm|mm)?$/);
+      if(!m)return;
+      var suffix=m[2]||"";
+      r.dataset.valEdit="1";span.dataset.valEdit="1";
+      span.classList.add("val-edit");
+      span.setAttribute("role","button");
+      span.setAttribute("tabindex","0");
+      span.setAttribute("title","タップで数値を直接入力できます");
+      span.setAttribute("aria-label","数値を直接入力（現在 "+span.textContent.trim()+"）");
+      function openEdit(){
+        if(span.querySelector("input"))return;
+        var inp=document.createElement("input");
+        inp.type="number";inp.className="val-edit-in";
+        inp.min=r.min;inp.max=r.max;inp.step=r.step||"any";
+        inp.value=r.value;
+        inp.setAttribute("aria-label","数値を入力");
+        span.textContent="";span.appendChild(inp);
+        try{inp.focus();inp.select()}catch(e){}
+        var done=false;
+        function finish(save){
+          if(done)return;done=true;
+          var raw=inp.value,v=parseFloat(raw);
+          if(span.contains(inp))span.removeChild(inp);
+          if(save&&raw!==""&&!isNaN(v)){
+            var mn=parseFloat(r.min),mx=parseFloat(r.max);
+            if(!isNaN(mn))v=Math.max(mn,v);
+            if(!isNaN(mx))v=Math.min(mx,v);
+            var st=parseFloat(r.step);
+            if(!isNaN(st)&&st>0){var base=isNaN(mn)?0:mn;v=base+Math.round((v-base)/st)*st;v=Math.round(v*1e6)/1e6;
+              if(!isNaN(mn))v=Math.max(mn,v);if(!isNaN(mx))v=Math.min(mx,v);}
+            r.value=v;
+          }
+          /* 既存ハンドラに表示を書き直させる（保存・連動はこの経路のまま） */
+          r.dispatchEvent(new Event("input",{bubbles:true}));
+          r.dispatchEvent(new Event("change",{bubbles:true}));
+          if(!span.textContent){var cv=parseFloat(r.value);span.textContent=(isNaN(cv)?"":String(Math.round(cv*100)/100))+suffix}
+          try{span.focus()}catch(e){}
+        }
+        inp.addEventListener("keydown",function(e){
+          e.stopPropagation();
+          if(e.key==="Enter"){e.preventDefault();finish(true)}
+          else if(e.key==="Escape"){e.preventDefault();finish(false)}
+        });
+        inp.addEventListener("click",function(e){e.stopPropagation()});
+        inp.addEventListener("blur",function(){finish(true)});
+      }
+      span.addEventListener("click",function(e){e.preventDefault();openEdit()});
+      span.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();openEdit()}});
+    });
+  }
+  enhance();
+  setTimeout(enhance,600);setTimeout(enhance,1800);
+  /* 軽量化：全身監視は使わず、クリック（パネル開閉・モード切替はすべてクリック経由）の後にだけ再走査する */
+  var pend=false;
+  document.addEventListener("click",function(){
+    if(pend)return;pend=true;
+    setTimeout(function(){pend=false;enhance()},250);
+  },true);
+})();
+</script>
+<script>
+(function(){
+"use strict";
+function $(id){return document.getElementById(id)}
+function norm(s){return (s||"").toLowerCase().replace(/[\s　]/g,"")}
+/* ---------- 全体検索ランチャー ---------- */
+var MODES=[
+ {label:"作図キャンバス",sub:"画面",keys:"さくず てん せん custom",sel:'#tabBar [data-tab="custom"]',mode:"custom"},
+ {label:"立体",sub:"画面",keys:"りったい 3d てんかいず solid",sel:'#tabBar [data-tab="solid"]',mode:"solid"},
+ {label:"平面図形",sub:"画面",keys:"へいめん ずけい plane",sel:'#tabBar [data-tab="plane"]',mode:"plane"},
+ {label:"定規で作図",sub:"画面",keys:"じょうぎ こんぱす さくず cons",sel:'#tabBar [data-tab="cons"]',mode:"plane"},
+ {label:"関数グラフ",sub:"画面",keys:"かんすう ぐらふ graph",sel:'#tabBar [data-tab="graph"]',mode:"graph"},
+ {label:"定理",sub:"画面",keys:"ていり theorem",sel:'#moreSheet [data-more-mode="theorem"]',mode:"theorem"},
+ {label:"データ",sub:"画面",keys:"でーた ひすとぐらむ data",sel:'#moreSheet [data-more-mode="data"]',mode:"data"},
+ {label:"数と式",sub:"画面",keys:"すう しき num",sel:'#moreSheet [data-more-mode="num"]',mode:"num"},
+ {label:"全体の案内",sub:"画面",keys:"あんない ほーむ たんげん home",sel:'#moreSheet [data-more-mode="home"]',mode:"home"}
+];
+var catalog=MODES.slice();
+document.querySelectorAll(".uname[data-unit]").forEach(function(b){
+ var g=b.closest(".cov-grade");var grade=g?("中"+g.getAttribute("data-grade")):"高校・参考";
+ var li=b.parentElement;var dom=li?li.querySelector(".dom"):null;
+ catalog.push({label:b.textContent.replace(/\s+/g," ").trim(),sub:grade+(dom?"・"+dom.textContent.trim():""),keys:b.getAttribute("data-unit"),el:b,unit:true});
+});
+document.querySelectorAll("#entryGrid [data-entry]").forEach(function(b){
+ var sm=b.querySelector("small");
+ catalog.push({label:b.textContent.replace(sm?sm.textContent:"","").replace(/\s+/g," ").trim(),sub:"入口",keys:b.getAttribute("data-entry"),el:b,unit:false});
+});
+var recent=[]; /* 画面を開いている間だけ保持（保存しない） */
+var overlay=$("qlOverlay"),input=$("qlInput"),list=$("qlList"),selIdx=0,curItems=[];
+function render(q){
+ q=norm(q);list.innerHTML="";curItems=[];
+ var items;
+ if(!q){
+   items=[];
+   if(recent.length){list.insertAdjacentHTML("beforeend",'<div class="ql-group">最近使ったもの</div>');recent.forEach(function(it){items.push(it)})}
+   list.insertAdjacentHTML("beforeend",'<div class="ql-group">画面</div>');MODES.forEach(function(it){items.push(it)});
+ }else{
+   items=catalog.filter(function(it){return norm(it.label).indexOf(q)>=0||norm(it.keys).indexOf(q)>=0||norm(it.sub).indexOf(q)>=0});
+ }
+ items=items.slice(0,30);
+ if(!items.length){list.innerHTML='<div class="ql-empty">見つかりませんでした。別の言葉で試してみてください（例：三平方、関数、確率、展開図）。</div>';return}
+ selIdx=Math.min(selIdx,items.length-1);
+ items.forEach(function(it,i){
+   var b=document.createElement("button");b.type="button";b.className="ql-item"+(i===selIdx?" sel":"");b.setAttribute("role","option");
+   var l=document.createElement("span");l.className="ql-label";l.textContent=it.label;
+   var s=document.createElement("span");s.className="ql-sub";s.textContent=it.sub;
+   b.appendChild(l);b.appendChild(s);
+   b.addEventListener("click",function(){choose(it)});
+   b.addEventListener("mousemove",function(){if(selIdx!==i){selIdx=i;markSel()}});
+   list.appendChild(b);curItems.push(it);
+ });
+}
+function markSel(){var bs=list.querySelectorAll(".ql-item");bs.forEach(function(b,i){b.classList.toggle("sel",i===selIdx)});var on=bs[selIdx];if(on)on.scrollIntoView({block:"nearest"})}
+function openQL(){overlay.classList.remove("hidden");selIdx=0;input.value="";render("");setTimeout(function(){input.focus()},30)}
+function closeQL(){overlay.classList.add("hidden")}
+function choose(it){
+ recent=[it].concat(recent.filter(function(r){return r.label!==it.label})).slice(0,3);
+ closeQL();
+ if(it.el){it.el.click()}
+ else{var t=document.querySelector(it.sel);if(t)t.click();else if(typeof setTopMode==="function")setTopMode(it.mode)}
+}
+var sheet=$("moreSheet");
+if(sheet&&!$("qlSheetRow")){
+ var rb=document.createElement("button");rb.type="button";rb.className="ms-row";rb.id="qlSheetRow";
+ rb.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20.5 20.5-5.2-5.2"/></svg><span>さがす（画面・単元）</span><span class="ms-cur"></span>';
+ rb.setAttribute("aria-label","画面・単元をさがす");
+ rb.addEventListener("click",function(){var bd=$("moreBackdrop");if(bd)bd.click();setTimeout(openQL,30)});
+ var ttl=sheet.querySelector(".ms-title");
+ if(ttl&&ttl.nextSibling)sheet.insertBefore(rb,ttl.nextSibling);else sheet.insertBefore(rb,sheet.firstChild);
+}
+$("qlClose").addEventListener("click",closeQL);
+overlay.addEventListener("click",function(e){if(e.target===overlay)closeQL()});
+input.addEventListener("input",function(){selIdx=0;render(input.value)});
+input.addEventListener("keydown",function(e){
+ if(e.key==="ArrowDown"){e.preventDefault();selIdx=Math.min(selIdx+1,curItems.length-1);markSel()}
+ else if(e.key==="ArrowUp"){e.preventDefault();selIdx=Math.max(selIdx-1,0);markSel()}
+ else if(e.key==="Enter"){e.preventDefault();if(curItems[selIdx])choose(curItems[selIdx])}
+});
+document.addEventListener("keydown",function(e){
+ if((e.ctrlKey||e.metaKey)&&(e.key==="k"||e.key==="K")){e.preventDefault();if(overlay.classList.contains("hidden"))openQL();else closeQL();return}
+ if(e.key==="Escape"&&!overlay.classList.contains("hidden")){e.stopPropagation();closeQL()}
+},true);
+
+})();
+</script>
+<div id="qlOverlay" class="ql-overlay hidden" role="dialog" aria-modal="true" aria-label="画面と単元をさがす">
+  <div class="ql-dialog">
+    <div class="ql-head">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20.5 20.5-5.2-5.2"/></svg>
+      <input id="qlInput" type="text" placeholder="画面・単元の名前でさがす（例：三平方、箱ひげ、作図）" aria-label="画面・単元の名前でさがす" autocomplete="off">
+      <button class="btn small" id="qlClose" type="button">閉じる</button>
+    </div>
+    <div class="ql-list" id="qlList" role="listbox" aria-label="候補"></div>
+    <div class="ql-foot">
+      <span class="note">↑↓で選んで Enter／Escで閉じる。どの画面からでも、行きたい場所へ1〜2手で移動できます。</span>
+    </div>
+  </div>
+</div>
 </body>
 </html>
