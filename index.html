@@ -13286,7 +13286,7 @@ document.addEventListener("keydown",function(e){
         faceMeshes.forEach(function(f){if(f&&f.mesh){tmp.setFromObject(f.mesh);if(!tmp.isEmpty()){box.union(tmp);has=true}}});
         if(has){
           var sph=box.getBoundingSphere(new THREE.Sphere());
-          var need=sph.radius/Math.tan(camera.fov*Math.PI/360)*1.02;
+          var t=Math.tan(camera.fov*Math.PI/360);if(camera.aspect&&camera.aspect<1)t*=camera.aspect;var need=sph.radius/t*1.15;
           var off=camera.position.clone().sub(controls.target);
           var dist=off.length();
           var nd=Math.min(30,Math.max(dist,need));
