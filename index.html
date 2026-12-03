@@ -13060,6 +13060,13 @@ body.drag-lock svg,body.drag-lock svg *,body.drag-lock canvas{cursor:grabbing!im
   #solidMode .viewbar .wide-tools-btn,#planeMode .viewbar .wide-tools-btn,#graphMode .viewbar .wide-tools-btn{position:static}
 }
 </style>
+<style>
+/* ===== 改善第5弾：バーの折り返しを勝てる指定で固定し、切替ボタン群が潰れないようにする ===== */
+@media (max-width:1100px){
+  #solidMode:not(.is-wide) .viewbar,#planeMode:not(.is-wide) .viewbar,#graphMode:not(.is-wide) .viewbar{flex-wrap:wrap;overflow:visible}
+  #solidMode .viewbar .seg,#planeMode .viewbar .seg,#graphMode .viewbar .seg{flex:0 0 auto;max-width:100%}
+}
+</style>
 <script>
 (function(){
 "use strict";
