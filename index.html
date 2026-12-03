@@ -881,8 +881,8 @@ body>#homeView{flex:1 1 auto;min-height:0;overflow-y:auto;width:100%}
       </div>
     </section>
 
-    <details class="card">
-      <summary>色と表示の指定<span class="advbadge">発展</span></summary>
+    <section class="card">
+      <h2>色と表示の指定</h2>
       <div style="margin-top:8px">
       <div class="row"><label>色</label>
         <div class="swatches" id="swatches" role="group" aria-label="色を選ぶ"></div></div>
@@ -892,7 +892,7 @@ body>#homeView{flex:1 1 auto;min-height:0;overflow-y:auto;width:100%}
         <div class="seg" role="group" aria-label="透け具合" id="opPresetSeg"><button type="button" data-opv="10">よく透ける</button><button type="button" data-opv="50">半透明</button><button type="button" data-opv="100">透けない</button></div></div>
       <p class="note">「透けない」にすると、中が透けない普通の立体になります。よく透ける／半透明だと、内側の面や重ねた立体が見えます。</p>
       </div>
-    </details>
+    </section>
 
     <details class="card">
       <summary>角度指定（立体の回転）・くわしく<span class="advbadge">発展</span></summary>
@@ -1100,8 +1100,8 @@ body>#homeView{flex:1 1 auto;min-height:0;overflow-y:auto;width:100%}
         <div id="triModeRow" class="row hidden"><label for="triMode">三角形の指定</label>
           <select id="triMode"><option value="sss">3辺を指定</option><option value="sas">2辺と間の角</option></select></div>
       </section>
-      <details class="card">
-        <summary>図形の移動（中1）・くわしく</summary>
+      <section class="card">
+        <h2>図形の移動（中1）</h2>
         <div class="row" style="margin-top:8px"><label for="pMoveX">横の移動（右が＋）</label><input type="range" id="pMoveX" min="-6" max="6" step="0.5" value="0"><span class="val" id="pMoveXVal">0</span></div>
         <div class="row"><label for="pMoveY">縦の移動（上が＋）</label><input type="range" id="pMoveY" min="-6" max="6" step="0.5" value="0"><span class="val" id="pMoveYVal">0</span></div>
         <div class="row"><label for="pRot">回転移動</label><input type="range" id="pRot" min="-180" max="180" step="1" value="0"><span class="val" id="pRotVal">0°</span></div>
@@ -1112,9 +1112,9 @@ body>#homeView{flex:1 1 auto;min-height:0;overflow-y:auto;width:100%}
         </div>
         <p class="note" id="pFlipMsg" aria-live="polite"></p>
         <p class="note">元の図形はうすい破線で残ります。平行移動・回転移動・対称移動では、辺の長さや面積は変わりません。正方形は正方形のまま、平行四辺形は平行四辺形のまま頂点をドラッグできます。</p>
-      </details>
-      <details class="card">
-        <summary>色の指定・くわしく</summary>
+      </section>
+      <section class="card">
+        <h2>色と表示</h2>
         <div class="row" style="margin-top:8px"><label for="pColor">色</label>
           <select id="pColor">
             <option value="#3f9db8" selected>青</option>
@@ -1131,7 +1131,7 @@ body>#homeView{flex:1 1 auto;min-height:0;overflow-y:auto;width:100%}
           <label class="chk"><input type="checkbox" id="pSnap" checked> スナップ</label>
           <label class="chk"><input type="checkbox" id="pLabels" checked> ラベル</label>
         </div>
-      </details>
+      </section>
     </div>
 <div id="consSide" class="hidden">
       <section class="card">
@@ -1955,8 +1955,8 @@ body>#homeView{flex:1 1 auto;min-height:0;overflow-y:auto;width:100%}
         <p class="note">定規の端にある金色のつまみをドラッグすると回転します。目盛りは1きざみ＝1（座標の1）で、長さ10まで測れます。測りたい線分の上に定規の縁（0の目盛りの側）を重ねると、長さが目盛りで読めます。</p>
       </div>
     </section>
-    <details class="card">
-      <summary>型のテンプレート</summary>
+    <section class="card">
+      <h2>型のテンプレート</h2>
       <div class="shapegrid" style="grid-template-columns:1fr 1fr;margin-top:8px">
         <button type="button" id="tplFunc">関数型</button>
         <button type="button" id="tplCircle">円型</button>
@@ -1970,7 +1970,7 @@ body>#homeView{flex:1 1 auto;min-height:0;overflow-y:auto;width:100%}
       </div>
       <p class="note">型を選ぶと、その型に必要な要素だけのシンプルな土台の図がキャンバスに出ます。どれも「型の例」です。数字は実際の問題とは変えてあります。今の図があるときは、置き換える前に確認が出ます（置き換えたあとも「元に戻す」で戻せます）。</p>
       <details class="more"><summary>くわしく</summary>
-      <p class="note">関数型：y＝ax² と反比例の上に点を置き、x座標をそろえた点・2点を通る直線を作ります。円型：BCを直径とする円と内接三角形、BA＝BDとなる点D（DはBC上でBD＝BA）、平行線と円の交点E、F＝AD×BE、G＝AC×BE、H＝直線ADと円の交点まで再現します。作図型：△ABCと頂点Aを通る直線ℓの土台です。交点型（関数）：y＝x² と y＝x＋2 の交点A(−1,1)・B(2,4)と原点Oで三角形を作ります（面積3）。係数を変えると交点と面積が連動します。</p></details>
+      <p class="note">関数型：y＝ax² と反比例の上に点を置き、x座標をそろえた点・2点を通る直線を作ります。円型：BCを直径とする円と内接三角形、BA＝BDとなる点D（DはBC上でBD＝BA）、平行線と円の交点E、F＝AD×BE、G＝AC×BE、H＝直線ADと円の交点まで再現します。作図型：△ABCと頂点Aを通る直線ℓの土台です。交点型（関数）：y＝x² と y＝x＋2 の交点A(−1,1)・B(2,4)と原点Oで三角形を作ります（面積3）。係数を変えると交点と面積が連動します。</p></section>
       <details class="more"><summary>都立 大問3・4・5の図はどこまで作れる？</summary>
       <p class="note">令和2〜8年度（共通＋第二次）の図を部品ごとに照らした結果です。<strong>関数（大問3）</strong>：放物線 y＝ax²（a＝1/4 のような分数も可）と直線、曲線上の点（xの変域つき）、軸との交点、2点を通る直線、垂線の足の点、x軸・y軸対称点、平行移動した点、傾きを指定した直線、中点、面積・面積比の計測まで作れます。<strong>平面図形（大問4）</strong>：辺上の点・中点・比の内分点・延長と延長の交点、CP＝CQ のような等長連動点、2点から等距離の点、線分を直径とする円、弧の範囲内だけを動く点、円周の等分点、時刻 t で経路を進む動点（速さ指定・再生・面積のグラフつき）、円の入れ子（OPを直径とする円は「中点＋直径の円」で作れます）。<strong>空間図形（大問5）</strong>：立体モードで直方体・三角柱（直角三角柱も追加）・正四面体・四角すいを選び、対角線上の点と、辺の周を動く動点P・Q（中点つき）と、表面の最短経路が使えます（直方体・円柱のほか、角柱・角錐・円錐・正多面体にも対応）。切り分けた小さい立体の体積・表面積は、3点切断でも軸で切る場合でも、両方の小さい立体について自動で計算して表示します。</p></details>
       <details class="more"><summary>自校作成問題（10校）の新しい型はどこまで作れる？</summary>
@@ -13025,6 +13025,20 @@ body.drag-lock svg,body.drag-lock svg *,body.drag-lock canvas{cursor:grabbing!im
 <style>
 /* ===== いまの状態：途切れずに読めるよう折り返す（改善第1弾） ===== */
 #stateBar span{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.45}
+</style>
+<style>
+/* ===== 狭い幅の構造改善（改善第2弾）：バーを折り返して全部見せる／縦タブの分を空ける／シートをタブの上へ ===== */
+@media (max-width:1100px){
+  .bar-scroll{flex-wrap:wrap;overflow:visible}
+  .viewbar .seg{flex-wrap:wrap;flex:0 1 auto}
+  .cust-penbar .seg{flex-wrap:wrap}
+  #custDimBar{flex-wrap:wrap}
+  .side-closed:not(.is-wide) .stage{padding-right:32px}
+  .side-closed .fav-fab{right:46px}
+}
+@media (max-width:900px){
+  #solidMode:not(.is-wide) .side,#planeMode:not(.is-wide) .side,#theoremMode:not(.is-wide) .side,#customMode:not(.is-wide) .side,#dataMode:not(.is-wide) .side,#numMode:not(.is-wide) .side,#graphMode:not(.is-wide) .side{bottom:calc(54px + env(safe-area-inset-bottom,0px));max-height:72dvh}
+}
 </style>
 <script>
 (function(){
