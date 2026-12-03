@@ -13040,6 +13040,17 @@ body.drag-lock svg,body.drag-lock svg *,body.drag-lock canvas{cursor:grabbing!im
   #solidMode:not(.is-wide) .side,#planeMode:not(.is-wide) .side,#theoremMode:not(.is-wide) .side,#customMode:not(.is-wide) .side,#dataMode:not(.is-wide) .side,#numMode:not(.is-wide) .side,#graphMode:not(.is-wide) .side{bottom:calc(54px + env(safe-area-inset-bottom,0px));max-height:72dvh}
 }
 </style>
+<style>
+/* ===== 改善第3弾：狭い幅では浮動ピルをやめ、バーを通常の帯にする（重なり・見切れの解消） ===== */
+@media (max-width:1100px){
+  #solidMode .viewbar,#planeMode .viewbar,#graphMode .viewbar{position:static;left:auto;right:auto;top:auto;max-width:none;border-radius:var(--radius);flex-wrap:wrap;overflow:visible;padding:6px 8px;margin:0 0 8px}
+  #solidMode .viewbar .wide-tools-btn,#planeMode .viewbar .wide-tools-btn,#graphMode .viewbar .wide-tools-btn{position:static}
+  #solidMode.note-closed .viewbar,#planeMode.note-closed .viewbar,#graphMode.note-closed .viewbar{display:none}
+}
+@media (max-width:900px){
+  .viewbox p.note.m-only{padding-right:92px}
+}
+</style>
 <script>
 (function(){
 "use strict";
