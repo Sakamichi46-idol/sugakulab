@@ -13691,6 +13691,10 @@ function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;")}
 function num(s){var v=parseFloat(s);return isFinite(v)?v:null}
 function fracVal(s){if(s==null)return null;s=String(s).trim();var m=s.match(/^(-?[\d.]+)\s*\/\s*([\d.]+)$/);if(m)return parseFloat(m[1])/parseFloat(m[2]);return num(s)}
 
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+function num(s){var v=parseFloat(s);return isFinite(v)?v:null}
+function fracVal(s){if(s==null)return null;s=String(s).trim();var m=s.match(/^(-?[\d.]+)\s*\/\s*([\d.]+)$/);if(m)return parseFloat(m[1])/parseFloat(m[2]);return num(s)}
+
 /* ============ 関数 ============ */
 function examFigFunction(spec, summary){
   var text=(spec||"")+" "+(summary||"");
@@ -13717,10 +13721,10 @@ function examFigFunction(spec, summary){
   var x0=Math.floor(Math.min.apply(null,xs))-1,x1=Math.ceil(Math.max.apply(null,xs))+1;
   var y0=Math.floor(Math.min.apply(null,ys))-1,y1=Math.ceil(Math.max.apply(null,ys))+1;
   if(x1-x0>24){x0=-12;x1=12} if(y1-y0>30){y0=-5;y1=25}
-  var W=320,H=300,pad=26;
+  var W=320,H=300,pad=1;
   var sx=function(x){return pad+(x-x0)/(x1-x0)*(W-2*pad)};
   var sy=function(y){return H-pad-(y-y0)/(y1-y0)*(H-2*pad)};
-  var out=['<svg viewBox="0 0 '+W+' '+H+'" xmlns="http://www.w3.org/2000/svg" role="img">'];
+  var out=['<svg class="fig-func" viewBox="0 0 '+W+' '+H+'" xmlns="http://www.w3.org/2000/svg" role="img">'];
   for(var gx=Math.ceil(x0);gx<=x1;gx++){out.push('<line x1="'+sx(gx)+'" y1="'+sy(y0)+'" x2="'+sx(gx)+'" y2="'+sy(y1)+'" stroke="#000" stroke-opacity="0.07"/>')}
   for(var gy=Math.ceil(y0);gy<=y1;gy++){out.push('<line x1="'+sx(x0)+'" y1="'+sy(gy)+'" x2="'+sx(x1)+'" y2="'+sy(gy)+'" stroke="#000" stroke-opacity="0.07"/>')}
   out.push('<line x1="'+sx(x0)+'" y1="'+sy(0)+'" x2="'+sx(x1)+'" y2="'+sy(0)+'" stroke="#333" stroke-width="1.2"/>');
@@ -13746,7 +13750,8 @@ function examFigFunction(spec, summary){
   Object.keys(pts).forEach(function(k){
     var p=pts[k];
     out.push('<circle cx="'+sx(p.x)+'" cy="'+sy(p.y)+'" r="3.4" fill="#111"/>');
-    out.push('<text x="'+(sx(p.x)+6)+'" y="'+(sy(p.y)-6)+'" font-size="12" font-weight="bold" fill="#111">'+k+'</text>');
+    var lx=Math.max(2,Math.min(W-14,sx(p.x)+6)),ly=Math.max(11,Math.min(H-2,sy(p.y)-6));
+    out.push('<text x="'+lx+'" y="'+ly+'" font-size="12" font-weight="bold" fill="#111">'+k+'</text>');
   });
   out.push('</svg>');
   return {svg:out.join("")};
@@ -13940,6 +13945,8 @@ function examOpenSolid(r,m){
 .exam-modal-box{background:#fdfcf8;color:#222;border-radius:14px;max-width:430px;width:100%;max-height:88dvh;overflow-y:auto;padding:14px 16px;text-align:center}
 .exam-modal-title{font-weight:700;font-size:14px;margin:0 0 8px;text-align:left}
 .exam-fig-body svg{width:100%;height:auto;max-width:340px}
+.exam-fig-body svg.fig-func{max-width:none}
+@media (min-width:900px){.exam-modal-box{max-width:720px}}
 .exam-fig-none{font-size:13px;line-height:1.7;text-align:left}
 </style>
 </body>
