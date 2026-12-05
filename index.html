@@ -12254,7 +12254,7 @@ function hint(text,sticky){
   hintEl.querySelector(".gx-hint-text").textContent=text||"";
   hintEl.classList.toggle("show",!!text);
   clearTimeout(GX.hintTimer);
-  if(text&&!sticky)GX.hintTimer=setTimeout(function(){if(!GX.arm)hintEl.classList.remove("show")},4000);
+  if(text)GX.hintTimer=setTimeout(function(){hintEl.classList.remove("show")},5000);
 }
 function disarm(){GX.arm=null;if(hintEl)hintEl.classList.remove("show");renderCats()}
 GX.disarm=disarm;GX.hint=hint;
