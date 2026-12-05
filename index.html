@@ -830,6 +830,15 @@ body>#homeView{flex:1 1 auto;min-height:0;overflow-y:auto;width:100%}
   <div id="examList"></div>
   <button type="button" class="btn exam-more" id="examMore">もっと見る</button>
  </div>
+  <div id="examFigModal" class="exam-modal" hidden>
+   <div class="exam-modal-box">
+    <p class="exam-modal-title" id="examFigTitle"></p>
+    <div id="examFigBody" class="exam-fig-body"></div>
+    <p class="exam-note">図は問題文の条件から起こしたものです。点の位置や長さ・角度の比率は、実際の問題用紙と異なる場合があります。</p>
+    <button type="button" class="btn" id="examFigClose">閉じる</button>
+   </div>
+  </div>
+ </div>
 </div>
 <div id="solidMode" class="hidden">
 <div class="unit-banner hidden" data-unit-banner role="status"><strong data-ub-name></strong><span data-ub-desc></span></div>
@@ -13561,6 +13570,10 @@ function initExam(){
   Object.keys(years).map(Number).sort(function(a,b){return b-a}).forEach(function(y){var o=document.createElement("option");o.value=y;o.textContent=examYearLabel(y);yrSel.appendChild(o)});
   fdSel.innerHTML="";var of=document.createElement("option");of.value="";of.textContent="すべて";fdSel.appendChild(of);
   EXAM_FIELDS.forEach(function(f){var o=document.createElement("option");o.value=f;o.textContent=f;fdSel.appendChild(o)});
+  var egroups={};EXAM.forEach(function(r){if(!r.h)return;var k=r.y+"|"+r.c+"|"+r.r+"|"+r.d;(egroups[k]=egroups[k]||[]).push(r)});
+  Object.keys(egroups).forEach(function(k){var g=egroups[k],base=g[0];g.forEach(function(r){if(r!==base&&/図[12]/.test(r.fs||"")&&r.fs!==base.fs)r._dt=base.fs+" "+r.fs})});
+  $("examFigClose").addEventListener("click",function(){$("examFigModal").hidden=true});
+  $("examFigModal").addEventListener("click",function(ev){if(ev.target===this)this.hidden=true});
   [catSel,yrSel,fdSel].forEach(function(el){el.addEventListener("change",function(){examLimit=100;examApply()})});
   $("examKw").addEventListener("input",function(){examLimit=100;examApply()});
   $("examMore").addEventListener("click",function(){examLimit+=100;examRender()});
@@ -13589,6 +13602,12 @@ function examCard(r){
     fb.appendChild(document.createTextNode(r.fs));
     if(r.st===0){var n=document.createElement("div");n.className="exam-note";n.textContent="※この図は問題文のみで確認（原紙の図との照合は未実施）";fb.appendChild(n)}
     card.appendChild(fb);
+  }
+  if(r.h&&(r.f==="関数"||r.f==="平面図形"||r.f==="作図")){
+    var fb2=document.createElement("div");
+    var fbtn=document.createElement("button");fbtn.type="button";fbtn.className="btn";fbtn.textContent="問題を図にする";
+    fbtn.addEventListener("click",function(){examShowFig(r)});
+    fb2.appendChild(fbtn);card.appendChild(fb2);
   }
   if(r.so){
     var sb=document.createElement("div");sb.className="exam-solid";
@@ -13656,6 +13675,241 @@ function examDimsFor(shape,dims){
   }
   return out;
 }
+function examShowFig(r){
+  $("examFigTitle").textContent=examTitle(r);
+  var body=$("examFigBody");body.innerHTML="";
+  var d=null;try{d=examFigDraw(r)}catch(e){}
+  if(d&&d.svg){body.innerHTML=d.svg}
+  else{var p=document.createElement("p");p.className="exam-fig-none";p.textContent="この問題の図は、まだ描画に対応していません。「図の内容」の文章で確認してください。";body.appendChild(p)}
+  $("examFigModal").hidden=false;
+}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+function num(s){var v=parseFloat(s);return isFinite(v)?v:null}
+function fracVal(s){if(s==null)return null;s=String(s).trim();var m=s.match(/^(-?[\d.]+)\s*\/\s*([\d.]+)$/);if(m)return parseFloat(m[1])/parseFloat(m[2]);return num(s)}
+
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+function num(s){var v=parseFloat(s);return isFinite(v)?v:null}
+function fracVal(s){if(s==null)return null;s=String(s).trim();var m=s.match(/^(-?[\d.]+)\s*\/\s*([\d.]+)$/);if(m)return parseFloat(m[1])/parseFloat(m[2]);return num(s)}
+
+/* ============ 関数 ============ */
+function examFigFunction(spec, summary){
+  var text=(spec||"")+" "+(summary||"");
+  var eqs=[], m;
+  var rePar=/y\s*=\s*\(([^)]+)\)\s*x\s*(?:\^2|²)/g;
+  while((m=rePar.exec(text))){var a=fracVal(m[1]);if(a!==null)eqs.push({t:"quad",a:a})}
+  var rePar2=/y\s*=\s*(-?[\d.]+(?:\s*\/\s*[\d.]+)?)\s*x\s*(?:\^2|²)/g;
+  while((m=rePar2.exec(text))){var a2=fracVal(m[1]);if(a2!==null&&!eqs.some(function(e){return e.a===a2}))eqs.push({t:"quad",a:a2})}
+  var reInv=/y\s*=\s*(-?[\d.]+(?:\s*\/\s*[\d.]+)?)\s*\/\s*x/g;
+  while((m=reInv.exec(text))){var ai=fracVal(m[1]);if(ai!==null)eqs.push({t:"inv",a:ai})}
+  var reLinP=/y\s*=\s*\(([^)]+)\)\s*x\s*([+-]\s*[\d.]+(?:\s*\/\s*[\d.]+)?)?/g;
+  while((m=reLinP.exec(text))){var ap=fracVal(m[1]);if(ap===null)continue;var bp=m[2]?fracVal(m[2].replace(/\s/g,"")):0;eqs.push({t:"lin",a:ap,b:bp||0})}
+  var reLin=/y\s*=\s*(-?[\d.]+(?:\s*\/\s*[\d.]+)?)\s*x\s*([+-]\s*[\d.]+(?:\s*\/\s*[\d.]+)?)?/g;
+  while((m=reLin.exec(text))){if(text.charAt(reLin.lastIndex)==="^"||text.substr(reLin.lastIndex,1)==="²")continue;var al=fracVal(m[1]);if(al===null)continue;var b=m[2]?fracVal(m[2].replace(/\s/g,"")):0;eqs.push({t:"lin",a:al,b:b||0})}
+  var pts={};
+  var rePt=/([A-Z])\s*[（(]\s*(-?[\d.]+)\s*[,、]\s*(-?[\d.]+)\s*[）)]/g;
+  while((m=rePt.exec(text))){pts[m[1]]={x:parseFloat(m[2]),y:parseFloat(m[3])}}
+  var rePt2=/([A-Z])は\s*[（(]\s*(-?[\d.]+)\s*[,、]\s*(-?[\d.]+)\s*[）)]/g;
+  while((m=rePt2.exec(text))){if(!pts[m[1]])pts[m[1]]={x:parseFloat(m[2]),y:parseFloat(m[3])}}
+  if(!eqs.length&&Object.keys(pts).length<2)return null;
+  var xs=[-6,6],ys=[-3,10];
+  Object.keys(pts).forEach(function(k){xs.push(pts[k].x);ys.push(pts[k].y)});
+  eqs.forEach(function(e){if(e.t==="quad"){ys.push(e.a*36)}});
+  var x0=Math.floor(Math.min.apply(null,xs))-1,x1=Math.ceil(Math.max.apply(null,xs))+1;
+  var y0=Math.floor(Math.min.apply(null,ys))-1,y1=Math.ceil(Math.max.apply(null,ys))+1;
+  if(x1-x0>24){x0=-12;x1=12} if(y1-y0>30){y0=-5;y1=25}
+  var W=320,H=300,pad=26;
+  var sx=function(x){return pad+(x-x0)/(x1-x0)*(W-2*pad)};
+  var sy=function(y){return H-pad-(y-y0)/(y1-y0)*(H-2*pad)};
+  var out=['<svg viewBox="0 0 '+W+' '+H+'" xmlns="http://www.w3.org/2000/svg" role="img">'];
+  for(var gx=Math.ceil(x0);gx<=x1;gx++){out.push('<line x1="'+sx(gx)+'" y1="'+sy(y0)+'" x2="'+sx(gx)+'" y2="'+sy(y1)+'" stroke="#000" stroke-opacity="0.07"/>')}
+  for(var gy=Math.ceil(y0);gy<=y1;gy++){out.push('<line x1="'+sx(x0)+'" y1="'+sy(gy)+'" x2="'+sx(x1)+'" y2="'+sy(gy)+'" stroke="#000" stroke-opacity="0.07"/>')}
+  out.push('<line x1="'+sx(x0)+'" y1="'+sy(0)+'" x2="'+sx(x1)+'" y2="'+sy(0)+'" stroke="#333" stroke-width="1.2"/>');
+  out.push('<line x1="'+sx(0)+'" y1="'+sy(y0)+'" x2="'+sx(0)+'" y2="'+sy(y1)+'" stroke="#333" stroke-width="1.2"/>');
+  out.push('<text x="'+(sx(0)+5)+'" y="'+(sy(0)-5)+'" font-size="11" fill="#333">O</text>');
+  var cols=["#2563eb","#dc2626","#059669","#7c3aed"];
+  eqs.forEach(function(e,ei){
+    var d="",N=90;
+    for(var i=0;i<=N;i++){
+      var x=x0+(x1-x0)*i/N, y;
+      if(e.t==="quad")y=e.a*x*x;else if(e.t==="lin")y=e.a*x+e.b;else{if(Math.abs(x)<0.25)continue;y=e.a/x}
+      if(y<y0-2||y>y1+2){d+=" ";continue}
+      d+=(d&&d.slice(-1)!==" "?"L":"M")+sx(x).toFixed(1)+" "+sy(y).toFixed(1);
+    }
+    out.push('<path d="'+d+'" fill="none" stroke="'+cols[ei%4]+'" stroke-width="2"/>');
+  });
+  // 線分ABなど（両端の座標が分かるもの）
+  var reSeg=/線分([A-Z])([A-Z])/g,seenSeg={};
+  while((m=reSeg.exec(text))){
+    var k=m[1]+m[2];if(seenSeg[k])continue;seenSeg[k]=1;
+    if(pts[m[1]]&&pts[m[2]])out.push('<line x1="'+sx(pts[m[1]].x)+'" y1="'+sy(pts[m[1]].y)+'" x2="'+sx(pts[m[2]].x)+'" y2="'+sy(pts[m[2]].y)+'" stroke="#f59e0b" stroke-width="2"/>');
+  }
+  Object.keys(pts).forEach(function(k){
+    var p=pts[k];
+    out.push('<circle cx="'+sx(p.x)+'" cy="'+sy(p.y)+'" r="3.4" fill="#111"/>');
+    out.push('<text x="'+(sx(p.x)+6)+'" y="'+(sy(p.y)-6)+'" font-size="12" font-weight="bold" fill="#111">'+k+'</text>');
+  });
+  out.push('</svg>');
+  return {svg:out.join("")};
+}
+
+/* ============ 平面図形 ============ */
+var POS2D={"左上":[22,22],"右上":[178,22],"右下":[178,178],"左下":[22,178],"上":[100,16],"下":[100,184],"左":[16,100],"右":[184,100],"頂点":[100,18],"頂上":[100,18],"中央":[100,100],"中心":[100,100]};
+function examFigPlane(spec){
+  var text=spec||"";
+  var P={}, edges=[], extra=[];
+  function setPt(name,x,y){if(!P[name])P[name]={x:x,y:y}}
+  function edge(a,b){if(a!==b&&P[a]&&P[b])edges.push([a,b])}
+  // 位置の言葉
+  var posWord={};
+  var reW=/([A-Z])が([^、。]{0,4}?(?:左上|右上|左下|右下|頂点|頂上|中央|中心|左|右|上|下))/g,m;
+  while((m=reW.exec(text))){var w=m[2];var key=null;["左上","右上","左下","右下","頂点","頂上","中央","中心","左","右","上","下"].forEach(function(k){if(w.indexOf(k)>=0&&!key)key=k});if(key)posWord[m[1]]=key}
+  var shape=null, quadNames=null, triNames=null;
+  var mq=text.match(/正方形([A-Z])([A-Z])([A-Z])([A-Z])/)||text.match(/長方形([A-Z])([A-Z])([A-Z])([A-Z])/)||text.match(/平行四辺形([A-Z])([A-Z])([A-Z])([A-Z])/)||text.match(/ひし形([A-Z])([A-Z])([A-Z])([A-Z])/)||text.match(/台形([A-Z])([A-Z])([A-Z])([A-Z])/)||text.match(/四角形([A-Z])([A-Z])([A-Z])([A-Z])/);
+  if(mq){shape=text.indexOf("平行四辺形")>=0?"para":(text.indexOf("長方形")>=0?"rect":"square");quadNames=[mq[1],mq[2],mq[3],mq[4]]}
+  var mt=text.match(/(?:二等辺三角形|直角三角形|三角形)([A-Z])([A-Z])([A-Z])/);
+  if(!quadNames&&mt){shape="tri";triNames=[mt[1],mt[2],mt[3]]}
+  var isSemi=/半円/.test(text), isCircle=/円/.test(text);
+  if(quadNames){
+    var corners=[[22,22],[178,22],[178,178],[22,178]];
+    if(/台形/.test(text))corners=[[48,28],[152,28],[180,172],[20,172]];
+    if(shape==="rect")corners=[[18,55],[182,55],[182,150],[18,150]];
+    if(shape==="para")corners=[[45,30],[185,30],[155,170],[15,170]];
+    quadNames.forEach(function(n,i){
+      if(posWord[n]&&POS2D[posWord[n]])setPt(n,POS2D[posWord[n]][0],POS2D[posWord[n]][1]);
+      else setPt(n,corners[i][0],corners[i][1]);
+    });
+    for(var i=0;i<4;i++)edge(quadNames[i],quadNames[(i+1)%4]);
+  }else if(triNames){
+    var tdef=[[100,20],[24,178],[176,178]];
+    triNames.forEach(function(n,i){
+      if(posWord[n]&&POS2D[posWord[n]])setPt(n,POS2D[posWord[n]][0],POS2D[posWord[n]][1]);
+      else setPt(n,tdef[i][0],tdef[i][1]);
+    });
+    edge(triNames[0],triNames[1]);edge(triNames[1],triNames[2]);edge(triNames[2],triNames[0]);
+  }
+  var centerName=null;
+  var mc=text.match(/中心(?:は|が)?点?([A-Z])/)||text.match(/点([A-Z])を中心/);
+  if(isSemi||isCircle){
+    var dia=text.match(/([A-Z])([A-Z])を直径/)||text.match(/直径(?:は|が)?([A-Z])([A-Z])/);
+    if(isSemi){
+      var A=dia?dia[1]:"A",B=dia?dia[2]:"B";
+      setPt(A,25,115);setPt(B,175,115);edge(A,B);
+      if(mc)setPt(mc[1],100,115);
+      extra.push('<path d="M25 115 A75 75 0 0 1 175 115" fill="none" stroke="#333" stroke-width="1.6"/>');
+    }else{
+      if(mc){centerName=mc[1];setPt(centerName,100,100)}
+      extra.push('<circle cx="100" cy="100" r="76" fill="none" stroke="#333" stroke-width="1.6"/>');
+    }
+  }
+  var twoCircles=/2つの円|二つの円|合同な2つの円/.test(text);
+  if(twoCircles){
+    var cA=text.match(/中心が点([A-Z])/)||text.match(/中心は点([A-Z])/);
+    var cB=text.match(/中心が点([A-Z])/)===cA?null:null;
+    var centers=[];var reC=/中心が点([A-Z])/g,mm2;
+    while((mm2=reC.exec(text)))centers.push(mm2[1]);
+    if(centers.length>=2){
+      setPt(centers[0],62,88);setPt(centers[1],138,88);
+      extra.push('<circle cx="62" cy="88" r="40" fill="none" stroke="#333" stroke-width="1.6"/>');
+      extra.push('<circle cx="138" cy="88" r="40" fill="none" stroke="#333" stroke-width="1.6"/>');
+      var mO=text.match(/回転の中心(?:は|が)?点?([A-Z])/)||text.match(/中心([A-Z])があり/);
+      if(mO&&!P[mO[1]])setPt(mO[1],100,168);
+      isCircle=false;
+    }
+  }
+  if(!quadNames&&!triNames&&!isCircle&&!isSemi&&!twoCircles)return null;
+  // 円周上の点など：位置の言葉がある点は置く
+  Object.keys(posWord).forEach(function(n){
+    if(P[n])return;
+    var base=POS2D[posWord[n]];if(!base)return;
+    if(isCircle&&!isSemi){ // 円周上に寄せる
+      var dx=base[0]-100,dy=base[1]-100,L=Math.hypot(dx,dy)||1;
+      setPt(n,100+dx/L*76,100+dy/L*76);
+    }else if(isSemi){
+      var dx2=base[0]-100,dy2=base[1]-115,L2=Math.hypot(dx2,dy2)||1;
+      if(dy2<0)setPt(n,100+dx2/L2*75,115+dy2/L2*75);
+    }else setPt(n,base[0],base[1]);
+  });
+  // 辺の上・線分の上の点
+  var reOn=/(?:点)?([A-Z])は(?:辺|線分)([A-Z])([A-Z])の?(?:上|中点)/g;
+  while((m=reOn.exec(text))){
+    var nm=m[1],a=m[2],b=m[3];
+    if(P[nm]||!P[a]||!P[b])continue;
+    var seg=text.slice(Math.max(0,m.index-0),m.index+m[0].length+14);
+    var t=0.5;
+    if(/中点/.test(seg))t=0.5;
+    else if(/上寄り/.test(seg))t=(P[a].y<P[b].y)?0.28:0.72;
+    else if(/下寄り/.test(seg))t=(P[a].y>P[b].y)?0.28:0.72;
+    setPt(nm,P[a].x+(P[b].x-P[a].x)*t,P[a].y+(P[b].y-P[a].y)*t);
+  }
+  var reMid=/([A-Z])([A-Z])の中点(?:が|は)?点?([A-Z])|点([A-Z])は([A-Z])([A-Z])の中点/g;
+  while((m=reMid.exec(text))){
+    var a2=m[1]||m[5],b2=m[2]||m[6],n2=m[3]||m[4];
+    if(a2&&P[a2]&&P[b2]&&!P[n2])setPt(n2,(P[a2].x+P[b2].x)/2,(P[a2].y+P[b2].y)/2);
+  }
+  // 交点（2線分の交わり）
+  function inter(a,b,c,d){
+    var p1=P[a],p2=P[b],p3=P[c],p4=P[d];if(!p1||!p2||!p3||!p4)return null;
+    var den=(p2.x-p1.x)*(p4.y-p3.y)-(p2.y-p1.y)*(p4.x-p3.x);if(Math.abs(den)<1e-9)return null;
+    var t=((p3.x-p1.x)*(p4.y-p3.y)-(p3.y-p1.y)*(p4.x-p3.x))/den;
+    return {x:p1.x+(p2.x-p1.x)*t,y:p1.y+(p2.y-p1.y)*t};
+  }
+  var reInt=/([A-Z])([A-Z])と([A-Z])([A-Z])の交点(?:が|は)?点?([A-Z])|交点(?:が|は)点?([A-Z])/g;
+  while((m=reInt.exec(text))){
+    if(m[5]){var ip=inter(m[1],m[2],m[3],m[4]);if(ip&&!P[m[5]])P[m[5]]=ip}
+  }
+  var carry=null;
+  var reInt2=/線分([A-Z])([A-Z])と線分([A-Z])([A-Z])の交点を?([A-Z])/g;
+  while((m=reInt2.exec(text))){carry=[m[1],m[2]];var ip2=inter(m[1],m[2],m[3],m[4]);if(ip2&&!P[m[5]])P[m[5]]=ip2}
+  if(carry){
+    var reInt3=/線分([A-Z])([A-Z])との交点を?([A-Z])/g;
+    while((m=reInt3.exec(text))){var ip3=inter(carry[0],carry[1],m[1],m[2]);if(ip3&&!P[m[3]])P[m[3]]=ip3}
+  }
+  if(quadNames){ // 対角線の交点
+    var reDiagInt=/対角線(?:の)?交点(?:が|は)?点?([A-Z])/;
+    var md=text.match(reDiagInt);
+    if(md&&!P[md[1]]){var ipd=inter(quadNames[0],quadNames[2],quadNames[1],quadNames[3]);if(ipd)P[md[1]]=ipd}
+  }
+  // 線分・対角線・直線
+  var reSeg=/線分([A-Z])([A-Z])/g,segSeen={};
+  while((m=reSeg.exec(text))){var k=m[1]+m[2];if(segSeen[k])continue;segSeen[k]=1;edge(m[1],m[2])}
+  var reDia=/対角線([A-Z])([A-Z])/g;
+  while((m=reDia.exec(text)))edge(m[1],m[2]);
+  var lines=[];
+  var reLine=/直線([A-Z])([A-Z])/g;
+  while((m=reLine.exec(text))){if(P[m[1]]&&P[m[2]])lines.push([m[1],m[2]])}
+  var names=Object.keys(P);
+  if(names.length<3&&!isCircle&&!isSemi)return null;
+  if(names.length<2)return null;
+  // 重心（ラベルの逃がし方向用）
+  var cx=0,cy=0;names.forEach(function(n){cx+=P[n].x;cy+=P[n].y});cx/=names.length;cy/=names.length;
+  var out=['<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" role="img">'];
+  extra.forEach(function(e){out.push(e)});
+  var drawn={};
+  edges.forEach(function(e){
+    var k=e[0]+e[1];if(drawn[k])return;drawn[k]=1;
+    out.push('<line x1="'+P[e[0]].x+'" y1="'+P[e[0]].y+'" x2="'+P[e[1]].x+'" y2="'+P[e[1]].y+'" stroke="#333" stroke-width="1.6"/>');
+  });
+  lines.forEach(function(e){
+    var p=P[e[0]],q=P[e[1]],dx=q.x-p.x,dy=q.y-p.y,L=Math.hypot(dx,dy)||1;
+    out.push('<line x1="'+(p.x-dx/L*26)+'" y1="'+(p.y-dy/L*26)+'" x2="'+(q.x+dx/L*26)+'" y2="'+(q.y+dy/L*26)+'" stroke="#333" stroke-width="1.3"/>');
+  });
+  names.forEach(function(n){
+    var p=P[n];
+    out.push('<circle cx="'+p.x+'" cy="'+p.y+'" r="3" fill="#111"/>');
+    var ox=p.x<cx?-14:(p.x>cx?6:-3), oy=p.y<cy?-6:14;
+    out.push('<text x="'+(p.x+ox)+'" y="'+(p.y+oy)+'" font-size="12" font-weight="bold" fill="#111">'+n+'</text>');
+  });
+  out.push('</svg>');
+  return {svg:out.join(""),points:names.length};
+}
+function examFigDraw(rec){
+  if(!rec||!rec.h)return null;
+  var t=rec._dt||rec.fs;
+  if(rec.f==="関数")return examFigFunction(t,rec.g);
+  if(rec.f==="平面図形"||rec.f==="作図")return examFigPlane(t);
+  return null;
+}
+
 function examOpenSolid(r,m){
   setTopMode("solid");
   var apply=function(){
@@ -13674,5 +13928,19 @@ function examOpenSolid(r,m){
   if(typeof queueSolidInit==="function"&&typeof __solidState!=="undefined"&&__solidState!==2)queueSolidInit(apply);else apply();
 }
 </script>
+<style>
+/* ===== 過去問ページのスクロール修正（2026-12-05） ===== */
+#examMode{flex:1 1 auto;min-height:0;overflow-y:auto;width:100%}
+@media (max-width:900px){#examMode{overflow:visible}}
+</style>
+<style>
+/* ===== 過去問「問題を図にする」（2026-12-05） ===== */
+.exam-modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:200;padding:14px}
+.exam-modal[hidden]{display:none}
+.exam-modal-box{background:#fdfcf8;color:#222;border-radius:14px;max-width:430px;width:100%;max-height:88dvh;overflow-y:auto;padding:14px 16px;text-align:center}
+.exam-modal-title{font-weight:700;font-size:14px;margin:0 0 8px;text-align:left}
+.exam-fig-body svg{width:100%;height:auto;max-width:340px}
+.exam-fig-none{font-size:13px;line-height:1.7;text-align:left}
+</style>
 </body>
 </html>
