@@ -13,8 +13,8 @@
          GeoGebra本家のまま変更しない。 */
       :root{
         --bg:#f6f4ed; --panel:#ffffff; --border:#dcd8c6; --border-soft:#eae7d9;
-        --text:#27312b; --text-sub:#5f6b62; --icon:#33443b;
-        --bar-bg:#ffffff; --bar-border:#b3ad94;
+        --text:#161d18; --text-sub:#3a453e; --icon:#101612;
+        --bar-bg:#ffffff; --bar-border:#6f6a55;
         --accent:#0e7a6d; --accent-soft:#dff0ec; --hover:#efece0;
         --warn:#b3261e;
         --canvas-bg:#ffffff; --grid:#e6e6e6; --axis:#4d4d4d; --axis-text:#4d4d4d;
@@ -24,8 +24,8 @@
       @media (prefers-color-scheme: dark){
         :root{
           --bg:#14171a; --panel:#1e2226; --border:#3a4147; --border-soft:#2b3036;
-          --text:#e8ebe9; --text-sub:#a7b0aa; --icon:#c9d4cd;
-          --bar-bg:#1e2226; --bar-border:#4d565f;
+          --text:#f4f7f5; --text-sub:#c6d2ca; --icon:#f0f5f1;
+          --bar-bg:#1e2226; --bar-border:#7a8791;
           --accent:#2fbfa9; --accent-soft:#173b35; --hover:#262b30;
           --warn:#ff9d94;
           --canvas-bg:#191919; --grid:#2e2e2e; --axis:#a6a6a6; --axis-text:#a6a6a6;
@@ -50,15 +50,17 @@
       /* 上の帯（上部バー／ツールバー）はすりガラス風にしない：不透明な白地（--bar-bg）＋
          はっきりした境界線（--bar-border）＋濃いアイコン色（--icon）で、文字とアイコンを
          くっきり読める状態に保つ。ぼかし（backdrop-filter）は使わない */
-      #topbar{ height:46px; flex:0 0 46px; display:flex; align-items:center; justify-content:flex-end; gap:2px; padding:0 8px; border-bottom:1px solid var(--bar-border); background:var(--bar-bg); backdrop-filter:none; -webkit-backdrop-filter:none; opacity:1; z-index:40; }
-      #siteName{ font-weight:800; font-size:1rem; letter-spacing:.02em; white-space:nowrap; color:var(--text); margin-right:10px; flex:0 0 auto; }
+      #topbar{ height:46px; flex:0 0 46px; display:flex; align-items:center; justify-content:flex-end; gap:2px; padding:0 8px; border-bottom:2px solid var(--bar-border); background:var(--bar-bg); backdrop-filter:none; -webkit-backdrop-filter:none; opacity:1; z-index:40; position:relative; box-shadow:0 3px 10px rgba(16,22,18,.20), 0 1px 3px rgba(16,22,18,.14); }
+      #siteName{ font-weight:900; font-size:1.02rem; letter-spacing:.03em; white-space:nowrap; color:var(--text); margin-right:10px; flex:0 0 auto; }
       .tbtn{ width:40px; height:40px; min-height:40px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; color:var(--icon); }
       .tbtn:hover{ background:var(--hover); }
-      .tbtn:disabled{ opacity:.45; cursor:default; background:none; }
-      .tbtn svg{ width:22px; height:22px; }
-      #btnHowTo{ margin-right:auto; display:inline-flex; align-items:center; gap:6px; height:38px; min-height:38px; padding:0 13px; border:1.5px solid var(--border); border-radius:999px; color:var(--text); font-size:.88rem; font-weight:600; background:var(--panel); }
+      .tbtn:disabled{ opacity:.72; cursor:default; background:none; color:#4c5850; }
+      @media (prefers-color-scheme: dark){ .tbtn:disabled{ color:#9fb0a5; } }
+      .tbtn svg{ width:23px; height:23px; stroke-width:2.5; }
+      #topbar svg{ stroke-width:2.5; }
+      #btnHowTo{ margin-right:auto; display:inline-flex; align-items:center; gap:6px; height:38px; min-height:38px; padding:0 13px; border:2px solid var(--bar-border); border-radius:999px; color:var(--text); font-size:.9rem; font-weight:700; background:var(--panel); }
       #btnHowTo:hover{ background:var(--hover); border-color:var(--accent); color:var(--accent); }
-      #btnHowTo svg{ width:19px; height:19px; }
+      #btnHowTo svg{ width:20px; height:20px; stroke-width:2.5; }
       /* per-mode how-to panel (mirrors the unit panel) */
       #helpBackdrop{ position:fixed; inset:0; background:rgba(0,0,0,.32); z-index:92; display:none; }
       #helpBackdrop.on{ display:block; }
@@ -197,21 +199,28 @@
       .rowmenu svg{ width:20px; height:20px; }
       #algAdd{ margin:2px 6px 8px; height:40px; min-height:40px; border-radius:8px; color:var(--text-sub); font-size:1.35rem; text-align:left; padding:0 12px; }
       #algAdd:hover{ background:var(--hover); }
-      .empty-note{ padding:18px 16px; color:var(--text-sub); font-size:.86rem; line-height:1.7; }
+      .empty-note{ padding:18px 16px; color:var(--text-sub); font-size:.93rem; font-weight:500; line-height:1.75; }
+      /* 左パネル内の案内・補足テキストは薄グレーにせず、本文に近い濃さで読めるようにする */
+      #panel .condHelp{ color:var(--text-sub); font-size:.84rem; font-weight:500; }
+      #panel .kp-note{ color:var(--text-sub); font-size:.82rem; font-weight:500; }
+      #panel .rb-note, #panel .mb-steps li{ color:var(--text-sub); }
+      .fab{ color:var(--icon); }
+      .fab svg{ stroke-width:2.5; }
 
       /* ===== graphics area ===== */
       #gfx{ flex:1; display:flex; flex-direction:column; min-width:0; min-height:0; position:relative; }
-      #toolbar{ flex:0 0 54px; display:flex; align-items:center; gap:2px; padding:0 6px; overflow-x:auto; overflow-y:hidden; border-bottom:1px solid var(--bar-border); background:var(--bar-bg); backdrop-filter:none; -webkit-backdrop-filter:none; opacity:1; scrollbar-width:none; }
+      #toolbar{ flex:0 0 54px; display:flex; align-items:center; gap:2px; padding:0 6px; overflow-x:auto; overflow-y:hidden; border-bottom:2px solid var(--bar-border); background:var(--bar-bg); backdrop-filter:none; -webkit-backdrop-filter:none; opacity:1; scrollbar-width:none; position:relative; z-index:32; box-shadow:0 3px 10px rgba(16,22,18,.20), 0 1px 3px rgba(16,22,18,.14); }
+      #toolbar svg{ stroke-width:2.5; }
       #toolbar::-webkit-scrollbar{ display:none; }
       /* スマホ幅でツールバーを1段スライドに戻したときの「右にまだ道具がある」合図。
          右端のフェード＋小さな矢印だけで、常駐要素は増やさない。右端までスライドすると消える */
       #tbMore{ position:absolute; top:0; right:0; width:36px; height:50px; display:none; align-items:center; justify-content:flex-end; padding-right:3px; background:linear-gradient(to right, rgba(255,255,255,0), var(--bar-bg) 58%); color:var(--text); font-size:1.35rem; font-weight:700; pointer-events:none; z-index:34; }
       #tbMore.on{ display:flex; }
-      .catbtn{ position:relative; flex:0 0 auto; width:46px; height:46px; min-height:46px; border-radius:9px; color:var(--text); display:inline-flex; align-items:center; justify-content:center; }
+      .catbtn{ position:relative; flex:0 0 auto; width:46px; height:46px; min-height:46px; border-radius:9px; color:var(--icon); display:inline-flex; align-items:center; justify-content:center; }
       .catbtn:hover{ background:var(--hover); }
       .catbtn.active{ background:var(--accent-soft); color:var(--accent); }
-      .catbtn svg{ width:25px; height:25px; }
-      .catbtn .tri{ position:absolute; right:3px; bottom:3px; width:0; height:0; border-left:4.5px solid transparent; border-top:5px solid var(--text-sub); transform:rotate(-45deg); }
+      .catbtn svg{ width:26px; height:26px; stroke-width:2.5; }
+      .catbtn .tri{ position:absolute; right:3px; bottom:3px; width:0; height:0; border-left:5.5px solid transparent; border-top:6px solid var(--icon); transform:rotate(-45deg); }
       .catbtn.active .tri{ border-top-color:var(--accent); }
       #canvasWrap{ flex:1; position:relative; overflow:hidden; background:var(--canvas-bg); }
       #cv{ position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
@@ -1161,8 +1170,8 @@
          変わらず「何も直っていない」ように見える。起動時に最新版の先頭だけを取り直して版を比べ、
          古いコピーだったら最新版のURLへ移動して表示し直す。取得できなければ何もしない。 */
       (function(){
-        var VER = '2026-12-15.2';
-        window.__ggVer = '2026-12-15.2';
+        var VER = '2026-12-15.3';
+        window.__ggVer = '2026-12-15.3';
         /* 取得したHTMLから版番号を取り出す。ページ側は上の行でリテラルとして
            版番号を埋めているので、その実書式に合わせて照合する。
            旧形式（変数経由の代入）で保存されたコピーでも拾えるよう、
@@ -2029,7 +2038,7 @@
 'use strict';
 /* ================= icons (inline SVG, stroke style) ================= */
 function svgIcon(paths, filled){
-  return '<svg viewBox="0 0 24 24" fill="' + (filled ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths + '</svg>';
+  return '<svg viewBox="0 0 24 24" fill="' + (filled ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths + '</svg>';
 }
 var IC = {
   undo: svgIcon('<path d="M8 5 4 9l4 4"/><path d="M4 9h9a7 7 0 0 1 0 14h-3"/>'),
