@@ -5,7 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
-    <title>GeoGebra 複製</title>
+    <meta property="og:title" content="数学ビジュアルラボ" />
+    <title>数学ビジュアルラボ</title>
     <style>
       /* UIの色は旧・数学ビジュアルラボの色使い（白基調＋淡いパステル、アクセントはティール）。
          キャンバスの中身の色（--canvas-bg / --grid / --axis / --axis-text と図形・点・線の色）は
@@ -45,6 +46,7 @@
 
       /* ===== top row: undo / redo / open / menu (GeoGebra Classic) ===== */
       #topbar{ height:46px; flex:0 0 46px; display:flex; align-items:center; justify-content:flex-end; gap:2px; padding:0 8px; border-bottom:1px solid var(--border); background:var(--bg); z-index:40; }
+      #siteName{ font-weight:800; font-size:1rem; letter-spacing:.02em; white-space:nowrap; color:var(--text); margin-right:10px; flex:0 0 auto; }
       .tbtn{ width:40px; height:40px; min-height:40px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; color:var(--icon); }
       .tbtn:hover{ background:var(--hover); }
       .tbtn:disabled{ opacity:.28; cursor:default; background:none; }
@@ -454,6 +456,7 @@
       #homePage.on{ display:flex; animation:unitPageIn .18s ease; }
       @media (prefers-reduced-motion: reduce){ #homePage.on{ animation:none; } }
       #homeBody{ flex:1; overflow-y:auto; padding:24px max(20px, calc((100% - 860px) / 2)) 42px; }
+      #homeBody .home-site{ margin:0 0 2px; font-size:1.18rem; font-weight:800; letter-spacing:.02em; color:var(--accent); line-height:1.4; }
       #homeBody .home-ttl{ margin:0 0 6px; font-size:1.45rem; line-height:1.45; }
       #homeBody .home-lead{ color:var(--text-sub); font-size:.95rem; line-height:1.75; margin:0 0 4px; }
       #homeBody .home-ver{ margin:30px 0 0; font-size:.78rem; color:var(--text-sub); }
@@ -1043,7 +1046,9 @@
         :root{ --panelw:min(320px, 86vw); }
         /* ホームボタン追加後もスマホ幅で上部バーが窮屈にならないよう余白を詰める */
         #topbar{ padding:0 5px; gap:0; }
+        #siteName{ font-size:.9rem; margin-right:6px; }
         #btnHowTo{ padding:0 10px; }
+        #btnHowTo span{ display:none; }
         #panel{ position:absolute; top:0; bottom:0; left:0; box-shadow:6px 0 20px rgba(0,0,0,.14); }
         #panelTab{ width:38px; min-width:38px; }
         /* 道具バーは1段のまま横にスライドして選ぶ（2段に折り返すとキャンバスが縦に狭くなるため、
@@ -1150,8 +1155,8 @@
          変わらず「何も直っていない」ように見える。起動時に最新版の先頭だけを取り直して版を比べ、
          古いコピーだったら最新版のURLへ移動して表示し直す。取得できなければ何もしない。 */
       (function(){
-        var VER = '2026-12-14.2';
-        window.__ggVer = '2026-12-14.2';
+        var VER = '2026-12-15.1';
+        window.__ggVer = '2026-12-15.1';
         /* 取得したHTMLから版番号を取り出す。ページ側は上の行でリテラルとして
            版番号を埋めているので、その実書式に合わせて照合する。
            旧形式（変数経由の代入）で保存されたコピーでも拾えるよう、
@@ -1198,6 +1203,7 @@
     <noscript><div style="position:fixed;inset:0;z-index:999;background:#fff;color:#2b2b2b;display:flex;align-items:center;justify-content:center;padding:24px;font-family:sans-serif;text-align:center;">このページの表示には JavaScript が必要です。ブラウザの設定で JavaScript を有効にしてください。</div></noscript>
     <div id="app">
       <div id="topbar">
+        <span id="siteName">数学ビジュアルラボ</span>
         <button id="btnHowTo" title="このモードの使い方" aria-label="このモードの使い方"></button>
         <button class="tbtn" id="btnHome" title="トップページ" aria-label="トップページへ戻る"></button>
         <button class="tbtn" id="btnUndo" title="元に戻す" aria-label="元に戻す"></button>
@@ -6570,7 +6576,8 @@ function workSummary(){
 function buildHome(){
   var b = $('#homeBody');
   if (!b) return;
-  var html = '<h2 class="home-ttl">何から始めますか？</h2>' +
+  var html = '<p class="home-site">数学ビジュアルラボ</p>' +
+    '<h2 class="home-ttl">何から始めますか？</h2>' +
     '<p class="home-lead">作図モードを選んで図やグラフを作るか、単元の解説で学びながら「図で試す」で触って確かめられます。</p>';
   if (hasWork()){
     html += '<h3 class="home-sec">作図の途中です</h3>' +
@@ -15690,7 +15697,7 @@ function examParseFunction(spec, summary){
 }
 /* ---- 平面図形・作図のパース（exam-fig.js の examFigPlane と同じ判定。戻り値は図版座標のデータ） ---- */
 var EXAM_POS2D = { '左上': [22, 22], '右上': [178, 22], '右下': [178, 178], '左下': [22, 178], '上': [100, 16], '下': [100, 184], '左': [16, 100], '右': [184, 100], '頂点': [100, 18], '頂上': [100, 18], '中央': [100, 100], '中心': [100, 100] };
-function examParsePlane(spec){
+function examParsePlane(spec, summary){
   var text = spec || '';
   /* プライム付きの点名（O′ など）への対応:
      仕様文では O'（ASCII）と O′（U+2032）が混在する。まず ′ に統一し、
@@ -15714,6 +15721,91 @@ function examParsePlane(spec){
       primeMap[pick] = base + '′';
       text = text.split(base + '′').join(pick);
     });
+  })();
+  /* 条件テキストと、前の図だけに属する点の判定:
+     小問の図が「図4:図1の…」のように前の図を土台にし直す場合、間の図
+     （図2・図3）でだけ出てくる点は今の図には無い。条件の評価からは
+     間の図の条件を外し、点自体も最後に取り除く（令和5年度 国立 第3問
+     問3 で図3の点Fが孤立して残っていた件）。要約文（m）側にだけある
+     角度条件（令和8年度 西 第3問 問3 の∠BAC=60°・∠BCG=45°）も、
+     条件として図に反映できるよう condText に足す */
+  var condText = text, contamPts = {}, contamEdges = {}, contamLines = {};
+  (function(){
+    var marks = [], reFig = /図(\d+)[:：]/g, mmFig;
+    while ((mmFig = reFig.exec(text))) marks.push({ num: parseInt(mmFig[1], 10), start: mmFig.index, end: reFig.lastIndex });
+    if (marks.length >= 2){
+      var segs = marks.map(function(mk, i){
+        return { num: mk.num, text: text.slice(mk.end, i + 1 < marks.length ? marks[i + 1].start : text.length) };
+      });
+      var preText = text.slice(0, marks[0].start);
+      if (preText.replace(/\s/g, '') && marks[0].num > 1)
+        segs.unshift({ num: marks[0].num - 1, text: preText });
+      var lastSeg = segs[segs.length - 1];
+      var refM = lastSeg.text.match(/^\s*図(\d+)(?:の|に|で|において|では)/);
+      if (refM){
+        var baseNum = parseInt(refM[1], 10);
+        if (baseNum < lastSeg.num){
+          var allowedSegs = segs.filter(function(sg){ return sg.num <= baseNum || sg === lastSeg; });
+          var interSegs = segs.filter(function(sg){ return sg.num > baseNum && sg !== lastSeg; });
+          if (interSegs.length){
+            var allowedText = allowedSegs.map(function(sg){ return sg.text; }).join('\n');
+            var interText = interSegs.map(function(sg){ return sg.text; }).join('\n');
+            condText = allowedText;
+            for (var ci = 0; ci < 26; ci++){
+              var L = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.charAt(ci);
+              if (interText.indexOf(L) >= 0 && allowedText.indexOf(L) < 0) contamPts[L] = true;
+            }
+            /* 間の図でだけ明記された線分・直線も今の図には無い。
+               土台の図形の辺と垂線の線分は、明記がなくても残す */
+            var pairKey = function(a, b){ return a < b ? a + b : b + a; };
+            var explicitSegs = function(txt){
+              var set = {}, mmE;
+              var reList = /(?:線分|対角線|弦)((?:[A-Z][A-Z][、,])*[A-Z][A-Z])/g;
+              while ((mmE = reList.exec(txt)))
+                (mmE[1].match(/[A-Z][A-Z]/g) || []).forEach(function(pr){ set[pairKey(pr[0], pr[1])] = true; });
+              var reJoin = /([A-Z])([A-Z])を結|([A-Z])と([A-Z])を結/g;
+              while ((mmE = reJoin.exec(txt)))
+                set[pairKey(mmE[1] || mmE[3], mmE[2] || mmE[4])] = true;
+              return set;
+            };
+            var interSegsSet = explicitSegs(interText), allowedSegsSet = explicitSegs(allowedText);
+            var mmShape, reShape = /(?:正方形|長方形|平行四辺形|ひし形|台形|四角形)([A-Z])([A-Z])([A-Z])([A-Z])|(?:二等辺三角形|直角三角形|正三角形|三角形|△)([A-Z])([A-Z])([A-Z])/g;
+            while ((mmShape = reShape.exec(allowedText))){
+              var vs = mmShape[1] ? [mmShape[1], mmShape[2], mmShape[3], mmShape[4]] : [mmShape[5], mmShape[6], mmShape[7]];
+              vs.forEach(function(v, vi){ allowedSegsSet[pairKey(v, vs[(vi + 1) % vs.length])] = true; });
+            }
+            var mmFoot, reFootSeg = /([A-Z])から[^。]{0,20}?垂線(?:の足|を引き足を|とその足)(?:が|は)?点?([A-Z])/g;
+            while ((mmFoot = reFootSeg.exec(allowedText)))
+              allowedSegsSet[pairKey(mmFoot[1], mmFoot[2])] = true;
+            /* 土台側に「AP」「A-C」「PとM」のような言及があれば残す */
+            Object.keys(interSegsSet).forEach(function(k){
+              if (allowedSegsSet[k]) return;
+              var forms = [k, k[1] + k[0], k[0] + 'と' + k[1], k[1] + 'と' + k[0],
+                           k[0] + '-' + k[1], k[1] + '-' + k[0]];
+              if (forms.some(function(f){ return allowedText.indexOf(f) >= 0; })) return;
+              contamEdges[k] = true;
+            });
+            var explicitLines = function(txt){
+              var set = {}, mmL, reLineE = /直線([A-Z])([A-Z])/g;
+              while ((mmL = reLineE.exec(txt))) set[pairKey(mmL[1], mmL[2])] = true;
+              return set;
+            };
+            var interLinesSet = explicitLines(interText), allowedLinesSet = explicitLines(allowedText);
+            Object.keys(interLinesSet).forEach(function(k){
+              if (!allowedLinesSet[k]) contamLines[k] = true;
+            });
+          }
+        }
+      }
+    }
+    if (summary){
+      var sumText = String(summary).replace(/([A-Z])['’]/g, '$1′');
+      Object.keys(primeMap).forEach(function(k){ sumText = sumText.split(primeMap[k]).join(k); });
+      var sumAngs = [], mmSum, reSum = /∠([A-Z])([A-Z])([A-Z])\s*=\s*(\d+(?:\.\d+)?)°/g;
+      while ((mmSum = reSum.exec(sumText)))
+        sumAngs.push('∠' + mmSum[1] + mmSum[2] + mmSum[3] + '=' + mmSum[4] + '°');
+      if (sumAngs.length) condText += '\n条件は' + sumAngs.join(',');
+    }
   })();
   var P = {}, edges = [], circles = [], semi = null;
   var semis = [], semiCircles = {}, derivedPts = {};
@@ -15878,7 +15970,7 @@ function examParsePlane(spec){
     if (isSemi || dia) return;
     var condsA = [], mmA;
     var reAngA = /∠([A-Z])([A-Z])([A-Z])\s*(?:=|が|は)?\s*(\d+(?:\.\d+)?)\s*°/g;
-    while ((mmA = reAngA.exec(text))) condsA.push({ p: mmA[1], v: mmA[2], q: mmA[3], deg: parseFloat(mmA[4]) });
+    while ((mmA = reAngA.exec(condText))) condsA.push({ p: mmA[1], v: mmA[2], q: mmA[3], deg: parseFloat(mmA[4]) });
     function angMapFor(names){
       var mp = {};
       condsA.forEach(function(cd){
@@ -16278,8 +16370,10 @@ function examParsePlane(spec){
     ['左上', '右上', '左下', '右下', '頂点', '頂上', '中央', '左', '右', '上', '下'].forEach(function(k){ if (!pkey && phrase.indexOf(k) >= 0) pkey = k; });
     if (!pkey || !EXAM_POS2D[pkey]) continue;
     if (isSemi){
+      /* 位置語の方向に置く。「下半円側の弧AB上（左下）」のように下側が
+         明記された点まで上半円へ寄せないため、下方向もそのまま使う */
       var ab2 = EXAM_POS2D[pkey], adx = ab2[0] - 100, ady = ab2[1] - 115, aL = Math.hypot(adx, ady) || 1;
-      if (ady < 0){ setPt(m[1], 100 + adx / aL * 75, 115 + ady / aL * 75); arcPlaced[m[1]] = true; }
+      setPt(m[1], 100 + adx / aL * 75, 115 + ady / aL * 75); arcPlaced[m[1]] = true;
     } else if (isCircle){
       var cb2 = EXAM_POS2D[pkey], cdx = cb2[0] - 100, cdy = cb2[1] - 100, cL = Math.hypot(cdx, cdy) || 1;
       setPt(m[1], 100 + cdx / cL * 76, 100 + cdy / cL * 76); arcPlaced[m[1]] = true;
@@ -16311,6 +16405,44 @@ function examParsePlane(spec){
       angR = Math.atan2(-(pvR[1] - 100), pvR[0] - 100);
     }
     setPt(m[4], gR.cx + gR.r * Math.cos(angR), gR.cy - gR.r * Math.sin(angR)); arcPlaced[m[4]] = true;
+  }
+  /* 「弧AB上に点C(左寄り上)」「弧AB上に点C(頂上やや右)」：括弧内の位置指定。
+     拾わないと弧の中点（半円では頂上）に置かれ、左寄り・右寄りの指定や
+     AC<BC のような大小関係が図に現れなかった */
+  var reArcParen = /弧([A-Z])([A-Z])上[にの]?点([A-Z])[（(]([^）)]*)[）)]/g;
+  while ((m = reArcParen.exec(text))){
+    if (!arcOn[m[3]]) arcOn[m[3]] = [m[1], m[2]];
+    if (P[m[3]]) continue;
+    var gP2 = circleGeom(); if (!gP2) continue;
+    var phraseP = m[4], angP = null;
+    if (gP2.semi){
+      if (/頂上やや右|頂点やや右/.test(phraseP)) angP = 78;
+      else if (/頂上やや左|頂点やや左/.test(phraseP)) angP = 102;
+      else if (/左寄り上|左上寄り/.test(phraseP)) angP = 118;
+      else if (/右寄り上|右上寄り/.test(phraseP)) angP = 62;
+      else if (/左上/.test(phraseP)) angP = 135;
+      else if (/右上/.test(phraseP)) angP = 45;
+      else if (/左寄り/.test(phraseP)) angP = 140;
+      else if (/右寄り/.test(phraseP)) angP = 40;
+      else if (/左下/.test(phraseP)) angP = -135;
+      else if (/右下/.test(phraseP)) angP = -45;
+      else if (/下/.test(phraseP)) angP = -90;
+      else if (/頂上|頂点|上/.test(phraseP)) angP = 90;
+      else if (/左/.test(phraseP)) angP = 155;
+      else if (/右/.test(phraseP)) angP = 25;
+    } else {
+      if (/左上/.test(phraseP)) angP = 135;
+      else if (/右上/.test(phraseP)) angP = 45;
+      else if (/左下/.test(phraseP)) angP = -135;
+      else if (/右下/.test(phraseP)) angP = -45;
+      else if (/下/.test(phraseP)) angP = -90;
+      else if (/上/.test(phraseP)) angP = 90;
+      else if (/左/.test(phraseP)) angP = 180;
+      else if (/右/.test(phraseP)) angP = 0;
+    }
+    if (angP === null) continue;
+    var rdP = angP * Math.PI / 180;
+    setPt(m[3], gP2.cx + gP2.r * Math.cos(rdP), gP2.cy - gP2.r * Math.sin(rdP)); arcPlaced[m[3]] = true;
   }
   /* 「円Oの周上左側に点P」：円の周上の側 */
   var reCirSide = /円([A-Z])の周上(左側|右側|上側|下側)に点([A-Z])/g;
@@ -16376,7 +16508,13 @@ function examParsePlane(spec){
     var a2 = Math.atan2(-(P[e2].y - g.cy), P[e2].x - g.cx) * 180 / Math.PI;
     var diff = ((a2 - a1) % 360 + 360) % 360;
     var mid = diff > 180 ? a1 - (360 - diff) / 2 : a1 + diff / 2;
-    if (g.semi && (mid <= 0 || mid >= 180)) mid = a1 + (diff > 180 ? -(360 - diff) / 2 : diff / 2);
+    if (g.semi){
+      /* 半円は直径の上側に張る。直径の両端を結ぶ弧（中心角180°）では
+         中点候補が下側（270°）にもなるため、上側（0〜180°）の候補を選ぶ。
+         これがないと「弧AB上に点C」のCが半円の真下に置かれていた */
+      mid = ((mid % 360) + 360) % 360;
+      if (mid > 180) mid -= 180;
+    }
     var rd = mid * Math.PI / 180;
     setPt(nm, g.cx + g.r * Math.cos(rd), g.cy - g.r * Math.sin(rd));
     arcPlaced[nm] = true;
@@ -16502,6 +16640,96 @@ function examParsePlane(spec){
     if ((P[m[3]] && !defaultPlaced[m[3]]) || !P[m[1]] || !EXAM_POS2D[m[2]]) continue;
     P[m[3]] = { x: EXAM_POS2D[m[2]][0], y: EXAM_POS2D[m[2]][1] };
   }
+  /* 主半円の角度条件を先に解いてから2つ目の半円を置く。逆順だと、
+     主半円上の点Cが角度条件で動いたあと、2つ目の半円の中心O′・交点D・
+     弧上の点Gが古いCの位置のまま残ってしまう */
+  if (semi && P[semi.a] && P[semi.b]){
+    /* 円周角の大きさが数値で与えられている場合は、その条件を満たす位置に置き直す。
+       直径の端点を中心角 α（B側=0°、A側=180°）で管理し、円周角は
+       「頂点を含まない側の弧の中心角の半分」になる関係を使う。
+       例：∠BAC=65° なら C の中心角は 130°、∠BCD=42° なら D の中心角は 84° */
+    var scx = (P[semi.a].x + P[semi.b].x) / 2, scy = (P[semi.a].y + P[semi.b].y) / 2;
+    var sr = Math.hypot(P[semi.b].x - P[semi.a].x, P[semi.b].y - P[semi.a].y) / 2;
+    var alpha = {}; alpha[semi.b] = 0; alpha[semi.a] = 180;
+    /* 位置語から置いただけの点は「仮置き」として記録し、角度条件で置き直せるようにする */
+    var prov = {};
+    Object.keys(P).forEach(function(n){
+      if (alpha[n] !== undefined) return;
+      var dx = P[n].x - scx, dy = -(P[n].y - scy);
+      if (Math.abs(Math.hypot(dx, dy) - sr) < sr * 0.25){
+        var dg = Math.atan2(dy, dx) * 180 / Math.PI;
+        if (dg > 0 && dg < 180){ alpha[n] = dg; if (arcPlaced[n]) prov[n] = true; }
+      }
+    });
+    var conds = [], reAng = /∠([A-Z])([A-Z])([A-Z])\s*(?:=|が|は)?\s*(\d+(?:\.\d+)?)\s*°/g;
+    while ((m = reAng.exec(condText))) conds.push({ p: m[1], v: m[2], q: m[3], deg: parseFloat(m[4]) });
+    var ctrName = null;
+    Object.keys(P).forEach(function(n){ if (Math.abs(P[n].x - scx) < 0.01 && Math.abs(P[n].y - scy) < 0.01) ctrName = n; });
+    for (var pass = 0; pass < 3; pass++){
+      var moved = false;
+      conds.forEach(function(cd){
+        if (ctrName && cd.v === ctrName){
+          /* 中心角（頂点が半円の中心）: 相手の点の中心角を ±deg ずらした位置に置く */
+          var unkC = null, unkProvC = null, knownC = null;
+          [cd.p, cd.q].forEach(function(n){
+            if (alpha[n] === undefined) unkC = n;
+            else if (prov[n]) unkProvC = n;
+            else knownC = n;
+          });
+          if (!unkC) unkC = unkProvC;
+          if (!unkC || !knownC) return;
+          if (!prov[unkC] && alpha[unkC] === undefined){
+            var arcUC = arcOn[unkC];
+            if (!arcUC || !((arcUC[0] === semi.a && arcUC[1] === semi.b) || (arcUC[0] === semi.b && arcUC[1] === semi.a))) return;
+          }
+          var candC = [alpha[knownC] + cd.deg, alpha[knownC] - cd.deg], pickC = null;
+          candC.forEach(function(cv){
+            if (cv <= 0 || cv >= 180) return;
+            if (pickC !== null && alpha[unkC] !== undefined && Math.abs(cv - alpha[unkC]) >= Math.abs(pickC - alpha[unkC])) return;
+            pickC = cv;
+          });
+          if (pickC === null) return;
+          alpha[unkC] = pickC; prov[unkC] = false;
+          var rdC = pickC * Math.PI / 180;
+          P[unkC] = { x: scx + sr * Math.cos(rdC), y: scy - sr * Math.sin(rdC) };
+          moved = true;
+          return;
+        }
+        if (alpha[cd.v] === undefined) return;
+        var unk = null, unkProv = null, known = null;
+        [cd.p, cd.q].forEach(function(n){
+          if (n === cd.v) return;
+          if (alpha[n] === undefined) unk = n;
+          else if (prov[n]) unkProv = n;
+          else known = n;
+        });
+        if (!unk) unk = unkProv;
+        if (!unk || !known) return;
+        /* 主半円の弧上にない点（2つ目の半円の弧上の点Gなど）は、
+           主半円の円周角の関係では置けないので動かさない */
+        if (!prov[unk] && alpha[unk] === undefined){
+          var arcU = arcOn[unk];
+          if (!arcU || !((arcU[0] === semi.a && arcU[1] === semi.b) || (arcU[0] === semi.b && arcU[1] === semi.a))) return;
+        }
+        /* X が K と V の間（弧KV上）にあるとき、角は弧KXの中心角の半分になる */
+        var cand = [alpha[known] + 2 * cd.deg, alpha[known] - 2 * cd.deg], pickA = null;
+        cand.forEach(function(cv){
+          if (cv <= 0 || cv >= 180 || pickA !== null) return;
+          if (arcOn[unk] && alpha[arcOn[unk][0]] !== undefined && alpha[arcOn[unk][1]] !== undefined){
+            var lo = Math.min(alpha[arcOn[unk][0]], alpha[arcOn[unk][1]]), hi = Math.max(alpha[arcOn[unk][0]], alpha[arcOn[unk][1]]);
+            if (cv < lo || cv > hi) return;
+          }
+          pickA = cv;
+        });
+        if (pickA === null) return;
+        alpha[unk] = pickA; prov[unk] = false;
+        var rd = pickA * Math.PI / 180;
+        P[unk] = { x: scx + sr * Math.cos(rd), y: scy - sr * Math.sin(rd) };
+        moved = true;
+      });
+      if (!moved) break;
+    }
+  }
   /* 2つ目の半円（「BCを直径とする半円の中心O′がBC上にあり」）:
      中心は直径の中点に置き、膨らむ側は指定された基準点と同じ側にする。
      半円の弧と主図形の線との交点・弧の上の点も、ここで幾何から求める */
@@ -16536,8 +16764,9 @@ function examParsePlane(spec){
       function mathAngS(p){ return Math.atan2(-(p.y - myS), p.x - mxS); }
       var thBulge = Math.atan2(-(bulgeS.y - myS), bulgeS.x - mxS);
       var thA2 = mathAngS(P[dA2]);
-      var diffS = ((thBulge - (thA2 + Math.PI / 2)) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
-      var ordS = diffS < Math.PI ? [dA2, dB2] : [dB2, dA2];
+      var diffS = thBulge - (thA2 + Math.PI / 2);
+      diffS = Math.atan2(Math.sin(diffS), Math.cos(diffS));
+      var ordS = Math.abs(diffS) < Math.PI / 2 ? [dA2, dB2] : [dB2, dA2];
       semis.push({ a: ordS[0], b: ordS[1] });
       semiCircles[cN2] = { cx: mxS, cy: myS, r: rS, bulge: bulgeS, dA: dA2, dB: dB2 };
       edge(dA2, dB2);
@@ -16561,7 +16790,8 @@ function examParsePlane(spec){
       /* この半円の弧の上の点（「半円O′の弧BD上の点G」）: 弧の中点に置く */
       var mmS4, reS4 = /半円([A-Z])の弧([A-Z])([A-Z])上の点([A-Z])/g;
       while ((mmS4 = reS4.exec(text))){
-        if (mmS4[1] !== cN2 || P[mmS4[4]] || !P[mmS4[2]] || !P[mmS4[3]]) continue;
+        /* 位置語（「点G(下側)」）で仮置きされた点も、弧の上へ置き直す */
+        if (mmS4[1] !== cN2 || !P[mmS4[2]] || !P[mmS4[3]]) continue;
         var u1 = { x: P[mmS4[2]].x - mxS, y: -(P[mmS4[2]].y - myS) };
         var u2 = { x: P[mmS4[3]].x - mxS, y: -(P[mmS4[3]].y - myS) };
         var mxu = u1.x + u2.x, myu = u1.y + u2.y, mLu = Math.hypot(mxu, myu);
@@ -16569,87 +16799,29 @@ function examParsePlane(spec){
         if (mLu > 0.2){ dirGx = mxu / mLu; dirGy = myu / mLu; }
         else { dirGx = (bulgeS.x - mxS) / rS; dirGy = -(bulgeS.y - myS) / rS; }
         if (dirGx * (bulgeS.x - mxS) + (-dirGy) * (bulgeS.y - myS) < 0){ dirGx = -dirGx; dirGy = -dirGy; }
-        setPt(mmS4[4], mxS + dirGx * rS, myS - dirGy * rS);
+        /* 角度条件があれば弧の中点ではなく条件の位置に置く。直径の端点Cを
+           頂点とする∠BCG=45°なら、中心角BO′Gはその2倍で、GはBから
+           膨らむ側へ中心角90°回した位置になる（要約文側の条件も condText
+           に入っている） */
+        var mmAngG, reAngG = /∠([A-Z])([A-Z])([A-Z])\s*(?:=|が|は)?\s*(\d+(?:\.\d+)?)\s*°/g;
+        while ((mmAngG = reAngG.exec(condText))){
+          var armsG = [mmAngG[1], mmAngG[3]], vG = mmAngG[2];
+          if (armsG.indexOf(mmS4[4]) < 0) continue;
+          var otherG = armsG[0] === mmS4[4] ? armsG[1] : armsG[0];
+          if (!((vG === dA2 && otherG === dB2) || (vG === dB2 && otherG === dA2))) continue;
+          var degG = parseFloat(mmAngG[4]);
+          if (!(degG > 0 && degG < 90)) continue;
+          var sxG = P[otherG].x - mxS, syG = -(P[otherG].y - myS);
+          var sLG = Math.hypot(sxG, syG) || 1; sxG /= sLG; syG /= sLG;
+          var bxG = (bulgeS.x - mxS) / rS, byG = -(bulgeS.y - myS) / rS;
+          var rotG = ((sxG * byG - syG * bxG) >= 0 ? 1 : -1) * 2 * degG * Math.PI / 180;
+          dirGx = sxG * Math.cos(rotG) - syG * Math.sin(rotG);
+          dirGy = sxG * Math.sin(rotG) + syG * Math.cos(rotG);
+        }
+        P[mmS4[4]] = { x: mxS + dirGx * rS, y: myS - dirGy * rS };
       }
     }
   })();
-  if (semi && P[semi.a] && P[semi.b]){
-    /* 円周角の大きさが数値で与えられている場合は、その条件を満たす位置に置き直す。
-       直径の端点を中心角 α（B側=0°、A側=180°）で管理し、円周角は
-       「頂点を含まない側の弧の中心角の半分」になる関係を使う。
-       例：∠BAC=65° なら C の中心角は 130°、∠BCD=42° なら D の中心角は 84° */
-    var scx = (P[semi.a].x + P[semi.b].x) / 2, scy = (P[semi.a].y + P[semi.b].y) / 2;
-    var sr = Math.hypot(P[semi.b].x - P[semi.a].x, P[semi.b].y - P[semi.a].y) / 2;
-    var alpha = {}; alpha[semi.b] = 0; alpha[semi.a] = 180;
-    /* 位置語から置いただけの点は「仮置き」として記録し、角度条件で置き直せるようにする */
-    var prov = {};
-    Object.keys(P).forEach(function(n){
-      if (alpha[n] !== undefined) return;
-      var dx = P[n].x - scx, dy = -(P[n].y - scy);
-      if (Math.abs(Math.hypot(dx, dy) - sr) < sr * 0.25){
-        var dg = Math.atan2(dy, dx) * 180 / Math.PI;
-        if (dg > 0 && dg < 180){ alpha[n] = dg; if (arcPlaced[n]) prov[n] = true; }
-      }
-    });
-    var conds = [], reAng = /∠([A-Z])([A-Z])([A-Z])\s*(?:=|が|は)?\s*(\d+(?:\.\d+)?)\s*°/g;
-    while ((m = reAng.exec(text))) conds.push({ p: m[1], v: m[2], q: m[3], deg: parseFloat(m[4]) });
-    var ctrName = null;
-    Object.keys(P).forEach(function(n){ if (Math.abs(P[n].x - scx) < 0.01 && Math.abs(P[n].y - scy) < 0.01) ctrName = n; });
-    for (var pass = 0; pass < 3; pass++){
-      var moved = false;
-      conds.forEach(function(cd){
-        if (ctrName && cd.v === ctrName){
-          /* 中心角（頂点が半円の中心）: 相手の点の中心角を ±deg ずらした位置に置く */
-          var unkC = null, unkProvC = null, knownC = null;
-          [cd.p, cd.q].forEach(function(n){
-            if (alpha[n] === undefined) unkC = n;
-            else if (prov[n]) unkProvC = n;
-            else knownC = n;
-          });
-          if (!unkC) unkC = unkProvC;
-          if (!unkC || !knownC) return;
-          var candC = [alpha[knownC] + cd.deg, alpha[knownC] - cd.deg], pickC = null;
-          candC.forEach(function(cv){
-            if (cv <= 0 || cv >= 180) return;
-            if (pickC !== null && alpha[unkC] !== undefined && Math.abs(cv - alpha[unkC]) >= Math.abs(pickC - alpha[unkC])) return;
-            pickC = cv;
-          });
-          if (pickC === null) return;
-          alpha[unkC] = pickC; prov[unkC] = false;
-          var rdC = pickC * Math.PI / 180;
-          P[unkC] = { x: scx + sr * Math.cos(rdC), y: scy - sr * Math.sin(rdC) };
-          moved = true;
-          return;
-        }
-        if (alpha[cd.v] === undefined) return;
-        var unk = null, unkProv = null, known = null;
-        [cd.p, cd.q].forEach(function(n){
-          if (n === cd.v) return;
-          if (alpha[n] === undefined) unk = n;
-          else if (prov[n]) unkProv = n;
-          else known = n;
-        });
-        if (!unk) unk = unkProv;
-        if (!unk || !known) return;
-        /* X が K と V の間（弧KV上）にあるとき、角は弧KXの中心角の半分になる */
-        var cand = [alpha[known] + 2 * cd.deg, alpha[known] - 2 * cd.deg], pickA = null;
-        cand.forEach(function(cv){
-          if (cv <= 0 || cv >= 180 || pickA !== null) return;
-          if (arcOn[unk] && alpha[arcOn[unk][0]] !== undefined && alpha[arcOn[unk][1]] !== undefined){
-            var lo = Math.min(alpha[arcOn[unk][0]], alpha[arcOn[unk][1]]), hi = Math.max(alpha[arcOn[unk][0]], alpha[arcOn[unk][1]]);
-            if (cv < lo || cv > hi) return;
-          }
-          pickA = cv;
-        });
-        if (pickA === null) return;
-        alpha[unk] = pickA; prov[unk] = false;
-        var rd = pickA * Math.PI / 180;
-        P[unk] = { x: scx + sr * Math.cos(rd), y: scy - sr * Math.sin(rd) };
-        moved = true;
-      });
-      if (!moved) break;
-    }
-  }
   /* 全円＋直径がある場合の角度・弧の条件（半円版と同じ考え方を円全体へ広げたもの）。
      円周上に仮置きされた点だけを動かし、条件を満たす中心角へ置き直す。
      条件の成立数が増えない場合は、動かす前の配置に戻す */
@@ -16683,15 +16855,15 @@ function examParsePlane(spec){
       });
       var condsF = [], mmF;
       var reAngF = /∠([A-Z])([A-Z])([A-Z])\s*(?:=|が|は)?\s*(\d+(?:\.\d+)?)\s*°/g;
-      while ((mmF = reAngF.exec(text))) condsF.push({ t: 'ang', p: mmF[1], v: mmF[2], q: mmF[3], deg: parseFloat(mmF[4]) });
+      while ((mmF = reAngF.exec(condText))) condsF.push({ t: 'ang', p: mmF[1], v: mmF[2], q: mmF[3], deg: parseFloat(mmF[4]) });
       var reArcR1 = /弧([A-Z])([A-Z])=(\d+(?:\.\d+)?)×弧([A-Z])([A-Z])/g;
-      while ((mmF = reArcR1.exec(text))) condsF.push({ t: 'arc', p: mmF[1], q: mmF[2], k: parseFloat(mmF[3]), r: mmF[4], s: mmF[5] });
+      while ((mmF = reArcR1.exec(condText))) condsF.push({ t: 'arc', p: mmF[1], q: mmF[2], k: parseFloat(mmF[3]), r: mmF[4], s: mmF[5] });
       var reArcR2 = /弧([A-Z])([A-Z])=弧([A-Z])([A-Z])の(\d+(?:\.\d+)?)倍/g;
-      while ((mmF = reArcR2.exec(text))) condsF.push({ t: 'arc', p: mmF[1], q: mmF[2], k: parseFloat(mmF[5]), r: mmF[3], s: mmF[4] });
+      while ((mmF = reArcR2.exec(condText))) condsF.push({ t: 'arc', p: mmF[1], q: mmF[2], k: parseFloat(mmF[5]), r: mmF[3], s: mmF[4] });
       var reArcR3 = /弧([A-Z])([A-Z])=弧([A-Z])([A-Z])の(\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)/g;
-      while ((mmF = reArcR3.exec(text))) condsF.push({ t: 'arc', p: mmF[1], q: mmF[2], k: parseFloat(mmF[5]) / parseFloat(mmF[6]), r: mmF[3], s: mmF[4] });
+      while ((mmF = reArcR3.exec(condText))) condsF.push({ t: 'arc', p: mmF[1], q: mmF[2], k: parseFloat(mmF[5]) / parseFloat(mmF[6]), r: mmF[3], s: mmF[4] });
       var reAngEq = /∠([A-Z])([A-Z])([A-Z])=∠([A-Z])([A-Z])([A-Z])/g;
-      while ((mmF = reAngEq.exec(text))) condsF.push({ t: 'eq', p: mmF[1], v: mmF[2], q: mmF[3], p2: mmF[4], v2: mmF[5], q2: mmF[6] });
+      while ((mmF = reAngEq.exec(condText))) condsF.push({ t: 'eq', p: mmF[1], v: mmF[2], q: mmF[3], p2: mmF[4], v2: mmF[5], q2: mmF[6] });
       function condPts(cd){
         return cd.t === 'arc' ? [cd.p, cd.q, cd.r, cd.s] : (cd.t === 'eq' ? [cd.p, cd.v, cd.q, cd.p2, cd.v2, cd.q2] : [cd.p, cd.v, cd.q]);
       }
@@ -17477,11 +17649,11 @@ function examParsePlane(spec){
     while ((m = reInt.exec(text))){
       if (m[5]){ var ip = inter(m[1], m[2], m[3], m[4]); if (ip && !P[m[5]]){ P[m[5]] = ip; edge(m[1], m[2]); edge(m[3], m[4]); } }
     }
-    var carry = null;
+    var carryMatches = [];
     var reInt2 = /線分([A-Z])([A-Z])と線分([A-Z])([A-Z])の交点(?:が|は|を)?点?([A-Z])/g;
-    while ((m = reInt2.exec(text))){ carry = [m[1], m[2]]; var ip2 = inter(m[1], m[2], m[3], m[4]); if (ip2 && !P[m[5]]){ P[m[5]] = ip2; edge(m[1], m[2]); edge(m[3], m[4]); } }
+    while ((m = reInt2.exec(text))){ carryMatches.push({ idx: m.index, seg: [m[1], m[2]] }); var ip2 = inter(m[1], m[2], m[3], m[4]); if (ip2 && !P[m[5]]){ P[m[5]] = ip2; edge(m[1], m[2]); edge(m[3], m[4]); } }
     var reInt2b = /線分([A-Z])([A-Z])と(?:辺|線分|直線)?([A-Z])([A-Z])の交点(?:が|は|を)?点?([A-Z])/g;
-    while ((m = reInt2b.exec(text))){ carry = [m[1], m[2]]; var ip2b = inter(m[1], m[2], m[3], m[4]); if (ip2b && !P[m[5]]){ P[m[5]] = ip2b; edge(m[1], m[2]); edge(m[3], m[4]); } }
+    while ((m = reInt2b.exec(text))){ carryMatches.push({ idx: m.index, seg: [m[1], m[2]] }); var ip2b = inter(m[1], m[2], m[3], m[4]); if (ip2b && !P[m[5]]){ P[m[5]] = ip2b; edge(m[1], m[2]); edge(m[3], m[4]); } }
     /* 「線分BPは辺CDと交点Gで交わる」 */
     /* 「B-DとC-Fを結び交点をHとし」 */
     var reIntHyph = /([A-Z])-([A-Z])[と、]([A-Z])-([A-Z])を結び交点を?([A-Z])/g;
@@ -17494,9 +17666,17 @@ function examParsePlane(spec){
       var ipM = inter(m[1], m[2], m[3], m[4]);
       if (ipM && !P[m[5]]){ P[m[5]] = ipM; edge(m[1], m[2]); edge(m[3], m[4]); }
     }
-    if (carry){
+    if (carryMatches.length){
+      /* 「線分XYとの交点Z」の前件は、その記述より前に出た最後の交点の
+         第1の線分。文全体の最後の交点を使うと、後の図の交点（例：図3の
+         線分ABとCGの交点H）に引きずられて、図2の交点FがAに重なっていた */
       var reInt3 = /線分([A-Z])([A-Z])との交点を?([A-Z])/g;
-      while ((m = reInt3.exec(text))){ var ip3 = inter(carry[0], carry[1], m[1], m[2]); if (ip3 && !P[m[3]]) P[m[3]] = ip3; }
+      while ((m = reInt3.exec(text))){
+        var carry = null;
+        carryMatches.forEach(function(cm){ if (cm.idx < m.index) carry = cm.seg; });
+        if (!carry) continue;
+        var ip3 = inter(carry[0], carry[1], m[1], m[2]); if (ip3 && !P[m[3]]) P[m[3]] = ip3;
+      }
     }
     /* 「対角線AC,BDの交点E」 */
     var reDiag = /対角線([A-Z])([A-Z])(?:[、,]|と)([A-Z])([A-Z])の交点(?:が|は|を)?点?([A-Z])/g;
@@ -17750,15 +17930,21 @@ function examParsePlane(spec){
        （「線分OCをO方向へ延ばした直線と半円O′の弧BDとの交点E」） */
     var reExtSemi = /([A-Z])([A-Z])を([A-Z])方向へ延ばした直線と半円([A-Z])の弧([A-Z])([A-Z])との交点(?:が|は|を)?点?([A-Z])/g;
     while ((m = reExtSemi.exec(text))){
-      if (P[m[7]] || !P[m[1]] || !P[m[2]]) continue;
+      /* 位置語（「交点E(右下)」）で仮置きされた点も、交点へ置き直す */
+      if (!P[m[1]] || !P[m[2]]) continue;
       var gES = semiCircles[m[4]];
       if (!gES) continue;
       var epsE = circleLinePts(gES, P[m[1]], P[m[2]]);
       if (!epsE) continue;
-      var dvxE = P[m[2]].x - P[m[1]].x, dvyE = P[m[2]].y - P[m[1]].y;
+      /* 延ばす方向は「CからO方向」のように方向指定の点へ向かう向き。
+         交点候補のうち、その向きに最も進んだものを選ぶ（線分OCの場合は
+         C自身も第2の半円の円周上にあるため、向きを逆にするとE=Cになる） */
+      var dirPtE = P[m[3]] || P[m[2]];
+      var otherE = (m[3] === m[1]) ? P[m[2]] : P[m[1]];
+      var dvxE = dirPtE.x - otherE.x, dvyE = dirPtE.y - otherE.y;
       var pickE = null;
       epsE.forEach(function(cp){
-        var beyond = (cp.x - P[m[1]].x) * dvxE + (cp.y - P[m[1]].y) * dvyE;
+        var beyond = (cp.x - otherE.x) * dvxE + (cp.y - otherE.y) * dvyE;
         var bulgeSide = (cp.x - gES.cx) * (gES.bulge.x - gES.cx) + (cp.y - gES.cy) * (gES.bulge.y - gES.cy);
         if (bulgeSide < -gES.r * gES.r * 0.25) return;
         if (pickE === null || beyond > pickE.b) pickE = { p: cp, b: beyond };
@@ -18220,7 +18406,7 @@ function examParsePlane(spec){
   var reSegVerb1 = /([A-Z])([A-Z])(?:を結ぶ|を結び|を描く|を引く|を引き|を加える|と結ぶ)/g;
   while ((m = reSegVerb1.exec(text))) edge(m[1], m[2]);
   /* 「AとPを結ぶ」「AとP、BとPを結ぶ」「BとR、DとPを結んだ」 */
-  var reJoinList = /([A-Z])と([A-Z])(?:、[A-Z]と[A-Z])*(?:を結ぶ|を結び|を結んで|を結んだ|を引き|を描く)/g;
+  var reJoinList = /([A-Z])と([A-Z])(?:[、,][A-Z]と[A-Z])*(?:を結ぶ|を結び|を結んで|を結んだ|を引き|を描く)/g;
   while ((m = reJoinList.exec(text))){
     var jm = m[0].match(/([A-Z])と([A-Z])/g) || [];
     jm.forEach(function(pp){ edge(pp[0], pp[2]); });
@@ -18271,6 +18457,48 @@ function examParsePlane(spec){
       if (P[mm[1]] && P[mm[3]]) lines.push([mm[1], mm[3]]);
     }
   })();
+  /* 「線分APが点Oを通る（直径となる）」「線分BCが直径となる円O」:
+     直径の両端は中心を挟んで対蹠な位置にあるはずだが、前の小問の図の
+     位置（弧の上の点など）が残っていると直径にならず、その線分と辺の
+     交点がほぼ平行な2直線の交点として図の範囲外へ飛んでいた
+     （令和5年度 国立 第3問 問3 の点G）。直径と明記された組だけ、
+     片端を基準にもう片端を対蹠点へ置き直し、交点・垂線の足などの
+     派生点を再導出する。角度ソルバーの前に行うことで、ソルバー側の
+     対向点連動（antipode）も効くようになる */
+  (function(){
+    var mmD, reDiaPair = /(?:線分)?([A-Z])([A-Z])が(?:点([A-Z])を通る[（(]直径となる[）)]|直径となる)/g;
+    var changedDia = false;
+    while ((mmD = reDiaPair.exec(text))){
+      var xD = mmD[1], yD = mmD[2], oD = mmD[3];
+      if (!P[xD] || !P[yD]) continue;
+      var gD = null;
+      circles.forEach(function(c){ if (oD && c.center === oD) gD = c; });
+      if (!gD && circles.length === 1) gD = circles[0];
+      if (!gD) continue;
+      var cxD = (oD && P[oD]) ? P[oD].x : gD.cx;
+      var cyD = (oD && P[oD]) ? P[oD].y : gD.cy;
+      if (Math.abs(Math.hypot(P[xD].x - cxD, P[xD].y - cyD) - gD.r) > gD.r * 0.25) continue;
+      var antiD = { x: 2 * cxD - P[xD].x, y: 2 * cyD - P[xD].y };
+      if (Math.hypot(P[yD].x - antiD.x, P[yD].y - antiD.y) < 2) continue;
+      P[yD] = antiD;
+      changedDia = true;
+    }
+    if (!changedDia) return;
+    var savedDia = {};
+    Object.keys(P).forEach(function(n){ savedDia[n] = { x: P[n].x, y: P[n].y }; });
+    Object.keys(derivedPts).forEach(function(n){ delete P[n]; });
+    for (var rpD = 0; rpD < 3; rpD++){
+      var bCntD = Object.keys(P).length;
+      doEdgePoints();
+      doIntersections();
+      if (Object.keys(P).length === bCntD) break;
+    }
+    /* 再導出で点が失われる場合は、置き直し自体を取り消す */
+    if (Object.keys(savedDia).some(function(n){ return !P[n]; })){
+      Object.keys(P).forEach(function(n){ delete P[n]; });
+      Object.keys(savedDia).forEach(function(n){ P[n] = savedDia[n]; });
+    }
+  })();
   /* ===== 角度条件の汎用ソルバー（2026-12-14 追加） =====
      土台の再構成でも満たせなかった角度条件について、条件に関わる点を
      「円周上（中心角）」「辺上（割合t）」「自由（x,y）」のいずれかで動かし、
@@ -18281,17 +18509,33 @@ function examParsePlane(spec){
   (function(){
     var condsB = [], mmB;
     var reNumB = /∠([A-Z])([A-Z])([A-Z])\s*(?:=|が|は)?\s*(\d+(?:\.\d+)?)\s*°/g;
-    while ((mmB = reNumB.exec(text))) condsB.push({ t: 'num', p: mmB[1], v: mmB[2], q: mmB[3], deg: parseFloat(mmB[4]) });
+    while ((mmB = reNumB.exec(condText))) condsB.push({ t: 'num', p: mmB[1], v: mmB[2], q: mmB[3], deg: parseFloat(mmB[4]) });
     var reEqNumB = /∠([A-Z])([A-Z])([A-Z])=∠([A-Z])([A-Z])([A-Z])=(\d+(?:\.\d+)?)°/g;
-    while ((mmB = reEqNumB.exec(text))){
+    while ((mmB = reEqNumB.exec(condText))){
       var hasN = condsB.some(function(c){ return c.t === 'num' && c.p === mmB[1] && c.v === mmB[2] && c.q === mmB[3]; });
       if (!hasN) condsB.push({ t: 'num', p: mmB[1], v: mmB[2], q: mmB[3], deg: parseFloat(mmB[7]) });
       condsB.push({ t: 'eq', p: mmB[1], v: mmB[2], q: mmB[3], p2: mmB[4], v2: mmB[5], q2: mmB[6] });
     }
     var reEqB = /∠([A-Z])([A-Z])([A-Z])=∠([A-Z])([A-Z])([A-Z])(?![=°\d])/g;
-    while ((mmB = reEqB.exec(text))) condsB.push({ t: 'eq', p: mmB[1], v: mmB[2], q: mmB[3], p2: mmB[4], v2: mmB[5], q2: mmB[6] });
+    while ((mmB = reEqB.exec(condText))) condsB.push({ t: 'eq', p: mmB[1], v: mmB[2], q: mmB[3], p2: mmB[4], v2: mmB[5], q2: mmB[6] });
     var reRangeB = /(\d+(?:\.\d+)?)°≦∠([A-Z])([A-Z])([A-Z])≦(\d+(?:\.\d+)?)°/g;
-    while ((mmB = reRangeB.exec(text))) condsB.push({ t: 'range', p: mmB[2], v: mmB[3], q: mmB[4], lo: parseFloat(mmB[1]), hi: parseFloat(mmB[5]) });
+    while ((mmB = reRangeB.exec(condText))) condsB.push({ t: 'range', p: mmB[2], v: mmB[3], q: mmB[4], lo: parseFloat(mmB[1]), hi: parseFloat(mmB[5]) });
+    /* 長さの条件: 線分の等式（BH=GH など）と、cmで与えられた長さ同士の比
+       （AP=20cm, AB=12cm なら AB/AP=0.6）。図の絶対スケールは決まって
+       いないので、cmの値は比としてだけ使う */
+    var reEqLenB = /(^|[^A-Z∠])([A-Z])([A-Z])\s*=\s*([A-Z])([A-Z])(?![A-Z0-9°])/g;
+    while ((mmB = reEqLenB.exec(condText))){
+      var eqKey = mmB[2] + mmB[3] + '=' + mmB[4] + mmB[5];
+      if (!condsB.some(function(c){ return c.t === 'eqlen' && c.key === eqKey; }))
+        condsB.push({ t: 'eqlen', a: mmB[2], b: mmB[3], c: mmB[4], d: mmB[5], key: eqKey });
+    }
+    var cmLens = [], reCmB = /([A-Z])([A-Z])\s*=\s*(\d+(?:\.\d+)?)\s*cm/g;
+    while ((mmB = reCmB.exec(condText))){
+      if (!cmLens.some(function(x){ return x.a === mmB[1] && x.b === mmB[2]; }))
+        cmLens.push({ a: mmB[1], b: mmB[2], v: parseFloat(mmB[3]) });
+    }
+    for (var ciB = 1; ciB < cmLens.length; ciB++)
+      condsB.push({ t: 'ratio', a: cmLens[ciB].a, b: cmLens[ciB].b, c: cmLens[0].a, d: cmLens[0].b, k: cmLens[ciB].v / cmLens[0].v });
     if (!condsB.length) return;
     var baseP = {};
     Object.keys(P).forEach(function(n){ baseP[n] = { x: P[n].x, y: P[n].y }; });
@@ -18315,17 +18559,43 @@ function examParsePlane(spec){
       var cs = (v1x * v2x + v1y * v2y) / ((Math.hypot(v1x, v1y) || 1e-9) * (Math.hypot(v2x, v2y) || 1e-9));
       return Math.acos(Math.max(-1, Math.min(1, cs))) * 180 / Math.PI;
     }
-    function numSat(getA){
-      var n = 0;
-      condsB.forEach(function(cd){
-        if (cd.t !== 'num') return;
+    function condNames(cd){
+      return cd.t === 'eqlen' || cd.t === 'ratio' ? [cd.a, cd.b, cd.c, cd.d]
+        : [cd.p, cd.v, cd.q, cd.p2, cd.v2, cd.q2].filter(function(n){ return n; });
+    }
+    /* 図に無い点・前の図だけの点が関わる条件は評価しない */
+    condsB = condsB.filter(function(cd){
+      return condNames(cd).every(function(n){ return baseP[n] && !contamPts[n]; });
+    });
+    if (!condsB.length) return;
+    function distBase(a, b){
+      if (!baseP[a] || !baseP[b]) return null;
+      var clD = function(pt){ return { x: Math.max(4, Math.min(196, pt.x)), y: Math.max(4, Math.min(196, pt.y)) }; };
+      var pa = clD(baseP[a]), pb = clD(baseP[b]);
+      return Math.hypot(pa.x - pb.x, pa.y - pb.y);
+    }
+    function condSat(cd, getA, getD){
+      if (cd.t === 'num'){
         var a = getA(cd.p, cd.v, cd.q);
-        if (a !== null && Math.abs(a - cd.deg) <= 3) n++;
-      });
+        return a !== null && Math.abs(a - cd.deg) <= 3;
+      }
+      if (cd.t === 'eqlen'){
+        var d1 = getD(cd.a, cd.b), d2 = getD(cd.c, cd.d);
+        return d1 !== null && d2 !== null && Math.abs(d1 - d2) <= Math.max(2, 0.03 * (d1 + d2) / 2);
+      }
+      if (cd.t === 'ratio'){
+        var r1 = getD(cd.a, cd.b), r2 = getD(cd.c, cd.d);
+        return r1 !== null && r2 !== null && Math.abs(r1 - cd.k * r2) <= Math.max(2, 0.03 * r1);
+      }
+      return false;
+    }
+    function numSat(getA, getD){
+      var n = 0;
+      condsB.forEach(function(cd){ if (condSat(cd, getA, getD)) n++; });
       return n;
     }
-    var baseSat = numSat(angBase);
-    var totalNum = condsB.filter(function(c){ return c.t === 'num'; }).length;
+    var baseSat = numSat(angBase, distBase);
+    var totalNum = condsB.filter(function(c){ return c.t === 'num' || c.t === 'eqlen' || c.t === 'ratio'; }).length;
     if (baseSat >= totalNum && totalNum > 0) return;
     /* ---- 動かせる点の分類 ---- */
     var excluded = {};
@@ -18337,7 +18607,7 @@ function examParsePlane(spec){
     (hexNames || []).forEach(function(n){ excluded[n] = true; });
     var condPts = {};
     condsB.forEach(function(cd){
-      [cd.p, cd.v, cd.q, cd.p2, cd.v2, cd.q2].forEach(function(n){ if (n) condPts[n] = true; });
+      condNames(cd).forEach(function(n){ condPts[n] = true; });
     });
     var shapePts = {};
     (triNames || []).concat(quadNames || []).forEach(function(n){ shapePts[n] = true; });
@@ -18378,9 +18648,33 @@ function examParsePlane(spec){
       }
       return best;
     }
+    /* 仕様文に定義が明記された派生点（垂線の足・2線分の交点・直線と円の交点）は、
+       座標からの推測より定義を優先する。初期配置が対称だと、垂線の足や交点が
+       辺の中点と偶然一致して「中点」ルールに誤判定され、ソルバーで土台を
+       動かしても足・交点が中点に張り付いたままになるため
+       （令和5年度 国立 第3問 問3 の点H・G）。同じ点に複数の定義がある場合は
+       後ろの図の定義を優先する */
+    var textRule = {};
+    (function(){
+      var mmT;
+      var reFootT = /([A-Z])から(?:辺|線分)?([A-Z])([A-Z])(?:へ垂線を引き足を|への垂線の足(?:が|は)?点?|に下ろした垂線の足(?:が|は)?点?)([A-Z])/g;
+      while ((mmT = reFootT.exec(text)))
+        textRule[mmT[4]] = { kind: 'foot', s: mmT[1], a: mmT[2], b: mmT[3], refs: [mmT[1], mmT[2], mmT[3]] };
+      var reInterT = /(?:線分|辺|直線)?([A-Z])([A-Z])と(?:辺|線分|直線)?([A-Z])([A-Z])の交点(?:が|は|を)?点?([A-Z])/g;
+      while ((mmT = reInterT.exec(text)))
+        textRule[mmT[5]] = { kind: 'inter', a: mmT[1], b: mmT[2], c: mmT[3], d: mmT[4], refs: [mmT[1], mmT[2], mmT[3], mmT[4]] };
+      var reCirT = /(?:線分|直線)?([A-Z])([A-Z])と円の交点(?:が|は|を)?点?([A-Z])/g;
+      while ((mmT = reCirT.exec(text))){
+        var coT = circlesOf(mmT[3]);
+        textRule[mmT[3]] = { kind: 'cirline', a: mmT[1], b: mmT[2], gi: coT.length ? coT[0] : 0, refs: [mmT[1], mmT[2]] };
+      }
+      Object.keys(textRule).forEach(function(n){
+        if (!baseP[n] || textRule[n].refs.some(function(x){ return !baseP[x] || x === n; })) delete textRule[n];
+      });
+    })();
     var stFree = {}, stCirc = {}, stSeg = {};
     Object.keys(baseP).forEach(function(n){
-      if (excluded[n] || (!condPts[n] && !shapePts[n])) return;
+      if (excluded[n] || contamPts[n] || (!condPts[n] && !shapePts[n])) return;
       var co = circlesOf(n);
       if (co.length === 1 && !derivedPts[n]){
         var g = circGeoms[co[0]];
@@ -18389,11 +18683,24 @@ function examParsePlane(spec){
         return;
       }
       if (co.length > 1) return;
-      if (condPts[n]){
+      if (condPts[n] && !(derivedPts[n] && textRule[n])){
         var sg2 = segOf(n);
         if (sg2){ stSeg[n] = { a: sg2.a, b: sg2.b, t: sg2.t, t0: sg2.t }; return; }
       }
       if (!derivedPts[n] && (condPts[n] || shapePts[n])) stFree[n] = { x: baseP[n].x, y: baseP[n].y };
+    });
+    /* 円周上の点の対蹠点も動かせる点に含める。直径APのAだけ回してPが
+       残ると直径でなくなるため（条件に直接出てこないPも連動させる） */
+    Object.keys(stCirc).slice().forEach(function(n){
+      var gA = circGeoms[stCirc[n].gi];
+      Object.keys(baseP).forEach(function(o){
+        if (o === n || stCirc[o] || excluded[o] || derivedPts[o] || contamPts[o]) return;
+        if (Math.abs(Math.hypot(baseP[o].x - gA.cx, baseP[o].y - gA.cy) - gA.r) > Math.max(3.5, gA.r * 0.06)) return;
+        var thO = Math.atan2(-(baseP[o].y - gA.cy), baseP[o].x - gA.cx);
+        var ddA = Math.abs(((stCirc[n].th0 - thO) * 180 / Math.PI) % 360);
+        if (Math.abs(ddA - 180) < 4 || Math.abs(ddA - 180) > 356)
+          stCirc[o] = { gi: stCirc[n].gi, th: thO, th0: thO };
+      });
     });
     /* 対向点（直径の両端）の連動: 片方を回したら、反対側の点も同じだけ回す */
     var antipode = {};
@@ -18407,11 +18714,11 @@ function examParsePlane(spec){
     /* ---- 派生点の再計算ルール ---- */
     var depRule = {};
     Object.keys(derivedPts).forEach(function(n){
-      if (stSeg[n] || !baseP[n]) return;
+      if (stSeg[n] || !baseP[n] || contamPts[n]) return;
       var namesD = Object.keys(baseP).filter(function(x){ return x !== n; });
-      var rule = null;
+      var rule = textRule[n] || null;
       var co = circlesOf(n);
-      if (co.length){
+      if (!rule && co.length){
         var g = circGeoms[co[0]];
         /* 接点: 円周上にあり、外部点Sと結ぶと半径と垂直 */
         for (var si = 0; si < namesD.length && !rule; si++){
@@ -18435,7 +18742,7 @@ function examParsePlane(spec){
           }
           rule = { kind: 'cirline', a: a2, b: b2, gi: co[0], refs: [a2, b2] };
         }
-      } else {
+      } else if (!rule) {
         /* 中点 */
         for (var mi = 0; mi < namesD.length && !rule; mi++) for (var mj = mi + 1; mj < namesD.length && !rule; mj++){
           var a3 = namesD[mi], b3 = namesD[mj];
@@ -18574,6 +18881,15 @@ function examParsePlane(spec){
         } else if (cd.t === 'eq'){
           var a3 = angOf(cd.p, cd.v, cd.q, cache), a4 = angOf(cd.p2, cd.v2, cd.q2, cache);
           if (a3 !== null && a4 !== null) sum += (a3 - a4) * (a3 - a4);
+        } else if (cd.t === 'eqlen' || cd.t === 'ratio'){
+          var paL = posOf(cd.a, cache, {}, true), pbL = posOf(cd.b, cache, {}, true);
+          var pcL = posOf(cd.c, cache, {}, true), pdL = posOf(cd.d, cache, {}, true);
+          if (paL && pbL && pcL && pdL){
+            var dL1 = Math.hypot(paL.x - pbL.x, paL.y - pbL.y);
+            var dL2 = Math.hypot(pcL.x - pdL.x, pcL.y - pdL.y);
+            var eL = cd.t === 'eqlen' ? dL1 - dL2 : dL1 - cd.k * dL2;
+            sum += eL * eL;
+          }
         }
       });
       var reg = 0;
@@ -18605,11 +18921,36 @@ function examParsePlane(spec){
           if (dd < 12) pen += (12 - dd) * (12 - dd) * 2;
         }
       }
+      /* 派生点（交点・垂線の足など）が図の枠外へ飛ぶ配置と、他の点と
+         重なってラベルが読めなくなる配置も罰する。角度だけを合わせると、
+         交点が枠の隅に張り付いたり足と交点が同一点になったりする図が
+         採用されてしまうため。延長点など主点の枠外は仕様どおりの場合が
+         あるので対象にしない */
+      var derNames = Object.keys(depRule);
+      derNames.forEach(function(n){
+        var pd = posOfRaw(n, cache, {});
+        if (!pd) return;
+        var exD = Math.max(0, 4 - pd.x, pd.x - 196);
+        var eyD = Math.max(0, 4 - pd.y, pd.y - 196);
+        pen += (exD * exD + eyD * eyD) * 0.005;
+        Object.keys(baseP).forEach(function(o){
+          if (o === n) return;
+          var po = posOfRaw(o, cache, {});
+          if (!po) return;
+          var dd2 = Math.hypot(pd.x - po.x, pd.y - po.y);
+          if (dd2 < 8) pen += (8 - dd2) * (8 - dd2);
+        });
+      });
       return sum + reg * 0.0015 + pen;
+    }
+    function distOf(a, b, cache){
+      var pa = posOf(a, cache, {}, true), pb = posOf(b, cache, {}, true);
+      return pa && pb ? Math.hypot(pa.x - pb.x, pa.y - pb.y) : null;
     }
     function satisfiedNow(){
       var cache = {};
-      return numSat(function(p, v, q){ return angOf(p, v, q, cache); });
+      return numSat(function(p, v, q){ return angOf(p, v, q, cache); },
+                    function(a, b){ return distOf(a, b, cache); });
     }
     /* ---- 座標降下 ---- */
     var params = [];
@@ -18617,6 +18958,7 @@ function examParsePlane(spec){
     Object.keys(stCirc).forEach(function(n){ params.push({ kind: 'circ', n: n }); });
     Object.keys(stSeg).forEach(function(n){ params.push({ kind: 'seg', n: n }); });
     if (radiusVar) params.push({ kind: 'radius' });
+    var circRetry = null;
     function applyParam(pr, delta){
       if (pr.kind === 'freeX'){
         var nx = stFree[pr.n].x + delta;
@@ -18630,11 +18972,12 @@ function examParsePlane(spec){
       }
       if (pr.kind === 'circ'){
         var nth = stCirc[pr.n].th + delta;
-        if (Math.abs(nth - stCirc[pr.n].th0) > 55 * Math.PI / 180) return false;
+        var limDeg = (circRetry && circRetry[pr.n]) ? 120 : 55;
+        if (Math.abs(nth - stCirc[pr.n].th0) > limDeg * Math.PI / 180) return false;
         var g = circGeoms[stCirc[pr.n].gi];
         if (g.semi && (nth < -0.05 || nth > Math.PI + 0.05)) return false;
         stCirc[pr.n].th = nth;
-        if (antipode[pr.n] && stCirc[antipode[pr.n]]) stCirc[antipode[pr.n]].th += delta;
+        if (!circRetry && antipode[pr.n] && stCirc[antipode[pr.n]]) stCirc[antipode[pr.n]].th += delta;
         return true;
       }
       if (pr.kind === 'seg'){
@@ -18652,7 +18995,7 @@ function examParsePlane(spec){
     function revertParam(pr, delta){
       if (pr.kind === 'freeX') stFree[pr.n].x -= delta;
       else if (pr.kind === 'freeY') stFree[pr.n].y -= delta;
-      else if (pr.kind === 'circ'){ stCirc[pr.n].th -= delta; if (antipode[pr.n] && stCirc[antipode[pr.n]]) stCirc[antipode[pr.n]].th -= delta; }
+      else if (pr.kind === 'circ'){ stCirc[pr.n].th -= delta; if (!circRetry && antipode[pr.n] && stCirc[antipode[pr.n]]) stCirc[antipode[pr.n]].th -= delta; }
       else if (pr.kind === 'seg') stSeg[pr.n].t -= delta;
       else if (pr.kind === 'radius') radiusVar.r -= delta;
     }
@@ -18661,36 +19004,94 @@ function examParsePlane(spec){
       circ: [10, 5, 2.5, 1.2, 0.6], seg: [0.14, 0.07, 0.035, 0.017, 0.008], radius: [7, 3.5, 1.75, 0.9]
     };
     var curObj = objective();
-    /* 刻み幅ごとに、改善が止まるまで全パラメータを繰り返し走査する
-       （1周だけでは円周上の点が目標角まで届かないため） */
-    [0, 1, 2, 3, 4].forEach(function(li){
-      var improved = true, guardP = 0;
-      while (improved && guardP++ < 16){
-        improved = false;
-        params.forEach(function(pr){
-          var step = stepSets[pr.kind][li];
-          if (step === undefined) return;
-          if (pr.kind === 'circ') step = step * Math.PI / 180;
-          [step, -step].forEach(function(dlt){
-            if (!applyParam(pr, dlt)) return;
-            var o = objective();
-            if (o < curObj - 1e-7){ curObj = o; improved = true; }
-            else revertParam(pr, dlt);
+    function runDescent(){
+      curObj = objective();
+      /* 刻み幅ごとに、改善が止まるまで全パラメータを繰り返し走査する
+         （1周だけでは円周上の点が目標角まで届かないため） */
+      [0, 1, 2, 3, 4].forEach(function(li){
+        var improved = true, guardP = 0;
+        while (improved && guardP++ < 16){
+          improved = false;
+          params.forEach(function(pr){
+            var step = stepSets[pr.kind][li];
+            if (step === undefined) return;
+            if (pr.kind === 'circ') step = step * Math.PI / 180;
+            [step, -step].forEach(function(dlt){
+              if (!applyParam(pr, dlt)) return;
+              var o = objective();
+              if (o < curObj - 1e-7){ curObj = o; improved = true; }
+              else revertParam(pr, dlt);
+            });
           });
-        });
-      }
-    });
-    if (satisfiedNow() <= baseSat) return;
+        }
+      });
+    }
     /* 以前から満たしていた条件を壊していないこと */
-    var cacheChk = {};
-    var brokePrev = condsB.some(function(cd){
-      if (cd.t !== 'num') return false;
-      var before = angBase(cd.p, cd.v, cd.q);
-      if (before === null || Math.abs(before - cd.deg) > 3) return false;
-      var after = angOf(cd.p, cd.v, cd.q, cacheChk);
-      return after === null || Math.abs(after - cd.deg) > 3;
-    });
-    if (brokePrev) return;
+    function brokePrevNow(){
+      var cacheChk = {};
+      return condsB.some(function(cd){
+        if (!condSat(cd, angBase, distBase)) return false;
+        return !condSat(cd,
+          function(p, v, q){ return angOf(p, v, q, cacheChk); },
+          function(a, b){ return distOf(a, b, cacheChk); });
+      });
+    }
+    function snapshotParams(){
+      var snap = { free: {}, seg: {}, circ: {}, radius: radiusVar ? radiusVar.r : null };
+      Object.keys(stFree).forEach(function(n){ snap.free[n] = { x: stFree[n].x, y: stFree[n].y }; });
+      Object.keys(stSeg).forEach(function(n){ snap.seg[n] = stSeg[n].t; });
+      Object.keys(stCirc).forEach(function(n){ snap.circ[n] = stCirc[n].th; });
+      return snap;
+    }
+    function restoreParams(snap){
+      Object.keys(snap.free).forEach(function(n){ stFree[n].x = snap.free[n].x; stFree[n].y = snap.free[n].y; });
+      Object.keys(snap.seg).forEach(function(n){ stSeg[n].t = snap.seg[n]; });
+      Object.keys(snap.circ).forEach(function(n){ stCirc[n].th = snap.circ[n]; });
+      if (radiusVar && snap.radius !== null) radiusVar.r = snap.radius;
+    }
+    runDescent();
+    if (satisfiedNow() <= baseSat || brokePrevNow()){
+      /* 円周上の三角形・四角形では、位置語から置いた初期配置の頂点の並びが
+         条件を満たす配置の並びと違うことがある（令和5年度 西 第3問 問2:
+         A上・B左下・C右・D下 の並びでは ∠BAC=∠CAD=30° を満たす配置に
+         座標降下では届かず、BがDに重なる配置だけが残る）。その場合は
+         頂点を名前順に等間隔に置いた配置を種にして、移動上限を広げ、
+         偶然の対蹠点の連動を外して再探索する。採用条件は通常と同じで、
+         満たす条件が増え、満たしていた条件を壊さない場合だけ */
+      var shapeSeed = (quadNames && quadNames.length === 4) ? quadNames
+        : (triNames && triNames.length === 3) ? triNames : null;
+      var seedNames = null;
+      if (shapeSeed && shapeSeed.every(function(n){ return stCirc[n]; }) &&
+          shapeSeed.every(function(n){ return stCirc[n].gi === stCirc[shapeSeed[0]].gi; }) &&
+          !circGeoms[stCirc[shapeSeed[0]].gi].semi)
+        seedNames = shapeSeed.slice();
+      var bestRetry = null;
+      if (seedNames){
+        [1, -1].forEach(function(dir){
+          Object.keys(stFree).forEach(function(n){ stFree[n].x = baseP[n].x; stFree[n].y = baseP[n].y; });
+          Object.keys(stSeg).forEach(function(n){ stSeg[n].t = stSeg[n].t0; });
+          Object.keys(stCirc).forEach(function(n){ stCirc[n].th = stCirc[n].th0; });
+          if (radiusVar) radiusVar.r = radiusVar.r0;
+          circRetry = {};
+          seedNames.forEach(function(n, i){
+            circRetry[n] = true;
+            var thSeed = stCirc[seedNames[0]].th0 + dir * i * 2 * Math.PI / seedNames.length;
+            while (thSeed - stCirc[n].th0 > Math.PI) thSeed -= 2 * Math.PI;
+            while (thSeed - stCirc[n].th0 < -Math.PI) thSeed += 2 * Math.PI;
+            stCirc[n].th = thSeed;
+          });
+          runDescent();
+          var satR = satisfiedNow();
+          if (satR > baseSat && !brokePrevNow() &&
+              (!bestRetry || satR > bestRetry.sat || (satR === bestRetry.sat && curObj < bestRetry.obj)))
+            bestRetry = { sat: satR, obj: curObj, snap: snapshotParams() };
+        });
+        circRetry = null;
+      }
+      if (!bestRetry) return;
+      restoreParams(bestRetry.snap);
+      curObj = bestRetry.obj;
+    }
     /* ---- 適用と再導出 ---- */
     var savedP = {};
     Object.keys(P).forEach(function(n){ savedP[n] = { x: P[n].x, y: P[n].y }; });
@@ -18714,6 +19115,13 @@ function examParsePlane(spec){
       var s = segSolved[n];
       if (P[s.a] && P[s.b]) P[n] = { x: P[s.a].x + (P[s.b].x - P[s.a].x) * s.t, y: P[s.a].y + (P[s.b].y - P[s.a].y) * s.t };
     });
+    /* 派生点は、ソルバーが評価に使った定義（垂線の足・交点など）で置き直す。
+       汎用の再導出だけだと、新しい配置では別の定義に先に当たって足や交点が
+       辺の上から外れることがあった（令和5年度 国立 第3問 問3 の点H・G） */
+    Object.keys(depRule).forEach(function(n){
+      var pd = posOfRaw(n, {}, {});
+      if (pd) P[n] = { x: pd.x, y: pd.y };
+    });
     /* 再導出で増えただけの重複円は取り除く */
     var seenCirc = {}, deduped = [];
     circles.forEach(function(c){
@@ -18722,20 +19130,27 @@ function examParsePlane(spec){
       seenCirc[k] = true; deduped.push(c);
     });
     circles = deduped;
-    var lostPoint = Object.keys(savedP).some(function(n){ return !P[n]; });
+    var lostPoint = Object.keys(savedP).some(function(n){ return !P[n] && !contamPts[n]; });
     /* 最終確認は現在の P（再導出後）で数える。再導出で枠外に出た点は
        最後のクランプで歪むため、クランプ後の座標で数える */
     var clampPt = function(p){ return { x: Math.max(4, Math.min(196, p.x)), y: Math.max(4, Math.min(196, p.y)) }; };
     var finalSat = 0;
     condsB.forEach(function(cd){
-      if (cd.t !== 'num') return;
-      if (!P[cd.p] || !P[cd.v] || !P[cd.q]) return;
-      var cp1 = clampPt(P[cd.p]), cpv = clampPt(P[cd.v]), cp2 = clampPt(P[cd.q]);
-      var v1x = cp1.x - cpv.x, v1y = cp1.y - cpv.y;
-      var v2x = cp2.x - cpv.x, v2y = cp2.y - cpv.y;
-      var cs = (v1x * v2x + v1y * v2y) / ((Math.hypot(v1x, v1y) || 1e-9) * (Math.hypot(v2x, v2y) || 1e-9));
-      var av = Math.acos(Math.max(-1, Math.min(1, cs))) * 180 / Math.PI;
-      if (Math.abs(av - cd.deg) <= 3) finalSat++;
+      var okF = condSat(cd,
+        function(p, v, q){
+          if (!P[p] || !P[v] || !P[q]) return null;
+          var cp1 = clampPt(P[p]), cpv = clampPt(P[v]), cp2 = clampPt(P[q]);
+          var v1x = cp1.x - cpv.x, v1y = cp1.y - cpv.y;
+          var v2x = cp2.x - cpv.x, v2y = cp2.y - cpv.y;
+          var cs = (v1x * v2x + v1y * v2y) / ((Math.hypot(v1x, v1y) || 1e-9) * (Math.hypot(v2x, v2y) || 1e-9));
+          return Math.acos(Math.max(-1, Math.min(1, cs))) * 180 / Math.PI;
+        },
+        function(a, b){
+          if (!P[a] || !P[b]) return null;
+          var pa = clampPt(P[a]), pb = clampPt(P[b]);
+          return Math.hypot(pa.x - pb.x, pa.y - pb.y);
+        });
+      if (okF) finalSat++;
     });
     if (lostPoint || finalSat <= baseSat){
       Object.keys(P).forEach(function(n){ delete P[n]; });
@@ -18743,6 +19158,21 @@ function examParsePlane(spec){
       circles = savedCircles;
     }
   })();
+  /* 前の図だけに属する点（contamPts）は今の図には無いので取り除く。
+     中心・半円の端点になっている点は、図の土台なので残す */
+  Object.keys(contamPts).forEach(function(n){
+    if (!P[n]) return;
+    if (circles.some(function(c){ return c.center === n; })) return;
+    if (semi && (semi.a === n || semi.b === n)) return;
+    if (semis.some(function(sm){ return sm.a === n || sm.b === n; })) return;
+    delete P[n];
+  });
+  edges = edges.filter(function(e){
+    return P[e[0]] && P[e[1]] && !contamEdges[e[0] < e[1] ? e[0] + e[1] : e[1] + e[0]];
+  });
+  lines = lines.filter(function(e){
+    return P[e[0]] && P[e[1]] && !contamLines[e[0] < e[1] ? e[0] + e[1] : e[1] + e[0]];
+  });
   /* 枠外へ飛んだ点は枠内に収める（延長線の交点などが遠方になる場合） */
   Object.keys(P).forEach(function(n){
     P[n].x = Math.max(4, Math.min(196, P[n].x));
@@ -18771,7 +19201,7 @@ function examFigData(idx){
   if (rec && rec.h){
     var text = (rec.f === '平面図形' || rec.f === '作図') ? examGroupTextPlane(idx) : examGroupText(idx);
     if (rec.f === '関数') res = examParseFunction(text, rec.m);
-    else if (rec.f === '平面図形' || rec.f === '作図') res = examParsePlane(text);
+    else if (rec.f === '平面図形' || rec.f === '作図') res = examParsePlane(text, rec.m);
   }
   examFigCache[idx] = res;
   return res;
