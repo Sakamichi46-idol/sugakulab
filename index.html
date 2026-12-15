@@ -7,6 +7,18 @@
     <link rel="icon" href="data:," />
     <meta property="og:title" content="数学ビジュアルラボ" />
     <title>数学ビジュアルラボ</title>
+    <script>
+      /* iOSのホーム画面アプリ（standalone）判定：CSSの display-mode が効かない環境でも
+         下げ幅が効くよう、navigator.standalone のときは html に standalone クラスを付ける。
+         描画前に付けたいので head の中で最初に実行する */
+      (function(){
+        try {
+          var sa = (window.navigator && window.navigator.standalone === true) ||
+            (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+          if (sa) document.documentElement.classList.add('standalone');
+        } catch (e) {}
+      })();
+    </script>
     <style>
       /* UIの色は旧・数学ビジュアルラボの色使い（白基調＋淡いパステル、アクセントはティール）。
          キャンバスの中身の色（--canvas-bg / --grid / --axis / --axis-text と図形・点・線の色）は
@@ -19,6 +31,9 @@
         --canvas-bg:#ffffff; --grid:#e6e6e6; --axis:#4d4d4d; --axis-text:#4d4d4d;
         --shadow:0 4px 18px rgba(84,74,44,.16), 0 1px 4px rgba(84,74,44,.10);
         --panelw:336px; --uifont:15px;
+        /* standalone（ホーム画面から開くWebアプリ）のときだけ、末尾の上書きで
+           env(safe-area-inset-top) が入る。通常ブラウザでは 0 のまま */
+        --sat:0px;
       }
       @media (prefers-color-scheme: dark){
         :root{
@@ -1126,6 +1141,25 @@
         .unit-card{ padding:14px 14px 12px; }
         .cont-card{ padding:14px 14px 12px; }
       }
+      /* ===== standalone（ホーム画面から開くWebアプリ）で上の帯を下げる =====
+         viewport-fit=cover で画面がステータスバーの下まで広がるため、standalone のときだけ
+         アプリ全体を env(safe-area-inset-top) の分だけ下にずらす。通常ブラウザでは
+         --sat は 0 のままで、位置も高さも従来と完全に同じになる。
+         ずらし方は「ずらした分だけ高さを縮める」形で、画面全体がスクロールはしない。
+         作図画面ではキャンバス領域がその分だけ縦に縮む。最上部にできる帯状の余白は
+         body の地の色（--bg、上の帯と同じ色）で自然に見える。
+         判定は2通り：下の @media（display-mode: standalone）と、head のスクリプトが
+         navigator.standalone のときに付ける html.standalone クラス。どちらか一方でも効く。
+         このブロックは対象セレクタの元の定義より後ろに置き、上書きが効くようにする */
+      @media (display-mode: standalone){
+        :root{ --sat:env(safe-area-inset-top, 0px); }
+      }
+      html.standalone{ --sat:env(safe-area-inset-top, 0px); }
+      /* 作図画面のルート：帯ごと下げて、高さは下げた分だけ縮める */
+      #app{ margin-top:var(--sat); height:calc(100dvh - var(--sat)); }
+      /* 全画面で重なるページ・パネル類も同じだけ下げて、高さは bottom:0 のまま縮める */
+      #homePage, #unitPanel, #modalWrap, #helpBackdrop, #congrBackdrop, #analysisView.full{ top:var(--sat); }
+      #helpPanel, #congrPanel, .drawer{ top:var(--sat); }
     </style>
     <script>
       /* 起動ウォッチドッグ：本体スクリプトが途中で止まっても、真っ白な画面のままにせず
@@ -1155,8 +1189,8 @@
          変わらず「何も直っていない」ように見える。起動時に最新版の先頭だけを取り直して版を比べ、
          古いコピーだったら最新版のURLへ移動して表示し直す。取得できなければ何もしない。 */
       (function(){
-        var VER = '2026-12-15.5';
-        window.__ggVer = '2026-12-15.5';
+        var VER = '2026-12-15.6';
+        window.__ggVer = '2026-12-15.6';
         /* 取得したHTMLから版番号を取り出す。ページ側は上の行でリテラルとして
            版番号を埋めているので、その実書式に合わせて照合する。
            旧形式（変数経由の代入）で保存されたコピーでも拾えるよう、
