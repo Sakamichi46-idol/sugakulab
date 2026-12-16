@@ -4,10 +4,12 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
-    <link rel="icon" href="data:," />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='14'%20fill='%230e7a6d'/%3E%3Cpath%20d='M13%2049%20L32%2015%20L51%2049%20Z'%20fill='none'%20stroke='%23fff'%20stroke-width='4.5'%20stroke-linejoin='round'/%3E%3Ccircle%20cx='32'%20cy='36'%20r='7'%20fill='none'%20stroke='%23fff'%20stroke-width='3.5'/%3E%3C/svg%3E" />
     <meta name="description" content="中学・高校数学のための学習サイト。立体・平面図形・関数のグラフや定理を、ドラッグして動かしながら目で見て確かめられます。作図の練習や、自分で図形を作って考えることができます。" />
     <meta property="og:title" content="数学ビジュアルラボ" />
+    <meta property="og:site_name" content="数学ビジュアルラボ" />
     <meta property="og:description" content="中学・高校数学のための学習サイト。立体・平面図形・関数のグラフや定理を、ドラッグして動かしながら目で見て確かめられます。作図の練習や、自分で図形を作って考えることができます。" />
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"数学ビジュアルラボ","url":"https://sugakulab.pages.dev/"}</script>
     <title>数学ビジュアルラボ</title>
     <script>
       /* iOSのホーム画面アプリ（standalone）判定：CSSの display-mode が効かない環境でも
@@ -1191,8 +1193,8 @@
          変わらず「何も直っていない」ように見える。起動時に最新版の先頭だけを取り直して版を比べ、
          古いコピーだったら最新版のURLへ移動して表示し直す。取得できなければ何もしない。 */
       (function(){
-        var VER = '2026-12-16.1';
-        window.__ggVer = '2026-12-16.1';
+        var VER = '2026-12-16.2';
+        window.__ggVer = '2026-12-16.2';
         /* 取得したHTMLから版番号を取り出す。ページ側は上の行でリテラルとして
            版番号を埋めているので、その実書式に合わせて照合する。
            旧形式（変数経由の代入）で保存されたコピーでも拾えるよう、
