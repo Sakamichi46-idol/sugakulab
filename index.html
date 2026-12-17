@@ -546,14 +546,12 @@
       .fl-mk{ fill:var(--text-sub); }
       .fl-yes{ fill:var(--accent); font-size:19px; font-weight:700; }
       @media (prefers-color-scheme: dark){ .fl-start-txt, .fl-branch-txt{ fill:#0b2420; } }
-      /* ===== 解き方フローチャート（12枚の図ページ） =====
-         SVG本体は白地の印刷用図。そのまま白い箱に入れて表示し、タップで拡大する */
+      /* ===== 解き方フローチャート（21枚の図ページ） =====
+         SVG本体は白地の印刷用図。そのまま白い箱に入れて画面幅に合わせて表示する
+         （拡大はピンチズームに任せ、タップでの拡大はしない） */
       .flow-view{ margin:6px 0 0; }
-      .flow-view .flowbox{ overflow-x:auto; -webkit-overflow-scrolling:touch; border:1px solid var(--border-soft); border-radius:10px; background:#fff; cursor:zoom-in; }
+      .flow-view .flowbox{ border:1px solid var(--border-soft); border-radius:10px; background:#fff; }
       .flow-view .flowbox svg{ display:block; width:100%; height:auto; }
-      .flow-view.zoom .flowbox{ cursor:zoom-out; }
-      .flow-view.zoom .flowbox svg{ width:1240px; max-width:none; }
-      .flow-note{ font-size:.85rem; color:var(--text-sub); line-height:1.7; margin:8px 0 0; }
       #unitTryBar{ position:absolute; top:10px; left:50%; transform:translateX(-50%); z-index:31; width:min(560px, calc(100% - 20px)); box-sizing:border-box; background:var(--panel); border:1.5px solid var(--accent); border-radius:12px; box-shadow:var(--shadow); padding:10px 12px; display:none; }
       /* デモパネルは見出しをドラッグして移動できる（キャンバスの操作点を覆ったときに退かせる） */
       .dp-head{ cursor:grab; touch-action:none; }
@@ -1219,8 +1217,8 @@
          変わらず「何も直っていない」ように見える。起動時に最新版の先頭だけを取り直して版を比べ、
          古いコピーだったら最新版のURLへ移動して表示し直す。取得できなければ何もしない。 */
       (function(){
-        var VER = '2026-12-16.4';
-        window.__ggVer = '2026-12-16.4';
+        var VER = '2026-12-17.1';
+        window.__ggVer = '2026-12-17.1';
         /* 取得したHTMLから版番号を取り出す。ページ側は上の行でリテラルとして
            版番号を埋めているので、その実書式に合わせて照合する。
            旧形式（変数経由の代入）で保存されたコピーでも拾えるよう、
@@ -7386,12 +7384,9 @@ function openFlowChart(id){
   var b = $('#unitBody');
   b.innerHTML =
     '<h3 class="utitle">' + title + '</h3>' +
-    '<div class="flow-view" id="flowView"><div class="flowbox" id="flowBox"></div></div>' +
-    '<p class="flow-note">図をタップすると拡大します。拡大中は図を左右にスクロールして見られます。もう一度タップすると元の大きさに戻ります。</p>';
+    '<div class="flow-view" id="flowView"><div class="flowbox" id="flowBox"></div></div>';
   document.getElementById('flowBox').innerHTML = src.textContent;
   b.scrollTop = 0;
-  var fv = document.getElementById('flowView');
-  fv.addEventListener('click', function(){ fv.classList.toggle('zoom'); });
   openUnitPanel();
 }
 function openUnitQuad(){
